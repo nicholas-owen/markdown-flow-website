@@ -1,0 +1,467 @@
+import { useEffect, useLayoutEffect, useState } from "react";
+import {
+  Sun,
+  Moon,
+  Sparkles,
+  Download,
+  Github,
+  Command,
+  ArrowUpRight,
+  Cpu,
+  Layers,
+  Keyboard,
+} from "lucide-react";
+import LogoMark from "./components/LogoMark";
+import BackgroundCanvas, { type BgFxMode } from "./components/BackgroundCanvas";
+import InteractiveWorkbench from "./components/InteractiveWorkbench";
+import DiagramStudio from "./components/DiagramStudio";
+import FocusPreview from "./components/FocusPreview";
+import PrivacyShowcase from "./components/PrivacyShowcase";
+import DownloadHub from "./components/DownloadHub";
+import CommandPalette from "./components/CommandPalette";
+import FeatureGuide from "./components/FeatureGuide";
+import ScrollDescent from "./components/ScrollDescent";
+
+const REPO_URL = "https://github.com/nicholas-owen/markdown-flow";
+const RELEASES_URL = `${REPO_URL}/releases/latest`;
+
+type PageView = "home" | "guide";
+
+function getInitialPage(): PageView {
+  if (typeof window === "undefined") return "home";
+  return window.location.hash.startsWith("#guide") ? "guide" : "home";
+}
+
+const STACK_CREDITS = [
+  { name: "Tauri 2 (Rust)", role: "Native desktop shell" },
+  { name: "Milkdown", role: "Visual ProseMirror editor" },
+  { name: "CodeMirror 6", role: "Plain Markdown source" },
+  { name: "Mermaid 12", role: "26 diagram types + ELK" },
+  { name: "KaTeX", role: "Typeset maths" },
+  { name: "Inter · Newsreader · JetBrains Mono", role: "Typography" },
+];
+
+export default function App() {
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [fxMode, setFxMode] = useState<BgFxMode>("sumi");
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [page, setPage] = useState<PageView>(() => getInitialPage());
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+    const onScroll = () => {
+      const y = Math.min(480, window.scrollY);
+      document.documentElement.style.setProperty("--hero-parallax", `${(y * 0.14).toFixed(1)}px`);
+      document.documentElement.style.setProperty("--wb-parallax", `${(-y * 0.06).toFixed(1)}px`);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onHash = () => {
+      if (window.location.hash.startsWith("#guide")) {
+        setPage("guide");
+      } else {
+        setPage("home");
+      }
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  const openGuide = () => {
+    setPage("guide");
+    if (!window.location.hash.startsWith("#guide")) {
+      window.history.pushState(null, "", "#guide");
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const navigateHomeSection = (sectionId?: string) => {
+    const targetHash = sectionId ? `#${sectionId}` : "#top";
+    if (page !== "home") {
+      setPage("home");
+      window.history.pushState(null, "", targetHash);
+      setTimeout(() => {
+        if (sectionId) {
+          document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }, 40);
+    } else if (sectionId) {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const cycleFx = () => {
+    setFxMode((m) => (m === "sumi" ? "dots" : m === "dots" ? "off" : "sumi"));
+  };
+
+  return (
+    <div className="site-root">
+      <BackgroundCanvas mode={fxMode} theme={theme} />
+
+      {/* Floating Editorial Navigation */}
+      <header className="nav-wrap">
+        <nav className="nav-bar" aria-label="Main navigation">
+          <a
+            href="#top"
+            className="nav-brand"
+            onClick={(e) => {
+              e.preventDefault();
+              navigateHomeSection();
+            }}
+          >
+            <LogoMark size={22} />
+            <span className="nav-wordmark">
+              markdown<span>-flow</span>
+            </span>
+          </a>
+
+          <div className="nav-links">
+            <a
+              href="#workbench"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateHomeSection("workbench");
+              }}
+            >
+              Workbench
+            </a>
+            <a
+              href="#diagrams"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateHomeSection("diagrams");
+              }}
+            >
+              Diagrams
+            </a>
+            <a
+              href="#focus"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateHomeSection("focus");
+              }}
+            >
+              Focus
+            </a>
+            <a
+              href="#privacy"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateHomeSection("privacy");
+              }}
+            >
+              Privacy
+            </a>
+            <a
+              href="#guide"
+              className={page === "guide" ? "is-active" : ""}
+              onClick={(e) => {
+                e.preventDefault();
+                openGuide();
+              }}
+            >
+              Guide
+            </a>
+          </div>
+
+          <div className="nav-actions">
+            <button
+              type="button"
+              className="nav-chip"
+              onClick={cycleFx}
+              title="Cycle background animation (Sumi-e / Dots / Off)"
+            >
+              <Sparkles size={14} />
+              <span className="nav-chip-label">
+                {fxMode === "sumi" ? "流 Sumi-e" : fxMode === "dots" ? "Dots" : "FX Off"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="nav-icon-btn"
+              onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+              aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+              title="Toggle Light / Dark theme"
+            >
+              {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
+            </button>
+
+            <button
+              type="button"
+              className="nav-cmd-btn"
+              onClick={() => setPaletteOpen(true)}
+              title="Open command palette (Ctrl+P)"
+            >
+              <Command size={13} />
+              <kbd>Ctrl P</kbd>
+            </button>
+
+            <a
+              href="#download"
+              className="nav-download-btn"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateHomeSection("download");
+              }}
+            >
+              <Download size={14} />
+              <span>Get v0.5.1</span>
+            </a>
+          </div>
+        </nav>
+      </header>
+
+      <main id="top" className="site-main">
+        {page === "guide" ? (
+          <FeatureGuide
+            onBackHome={() => navigateHomeSection()}
+            onGoDownload={() => navigateHomeSection("download")}
+          />
+        ) : (
+          <>
+        {/* Hero Section */}
+        <section className="hero-section">
+          <div className="hero-eyebrow">
+            <span className="kanji-seal" aria-hidden="true">
+              流
+            </span>
+            <span>Local-first visual Markdown · Windows, macOS &amp; Linux</span>
+            <span className="eyebrow-dot" />
+            <span>v0.5.1 · AGPL-3.0</span>
+          </div>
+
+          <h1 className="hero-title">
+            Ordinary <code>.md</code> files.
+            <br />
+            <em>Flowing</em> into form.
+          </h1>
+
+          <p className="hero-lead">
+            Write in a calm visual editor, plain Markdown, or both side by side—with synced
+            scrolling, click-to-edit Mermaid diagrams, inline notes, and zero cloud lock-in.
+            Built with Rust and Tauri 2 so it stays fast and yours forever.
+          </p>
+
+          <div className="hero-cta-row">
+            <a href="#download" className="btn-primary-lg">
+              <Download size={18} />
+              <span>Download Free</span>
+            </a>
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary-lg"
+            >
+              <Github size={17} />
+              <span>View Source on GitHub</span>
+              <ArrowUpRight size={15} />
+            </a>
+          </div>
+
+          <div className="hero-metrics">
+            <div className="metric-item">
+              <Cpu size={15} />
+              <span>Native Tauri 2 + Rust shell</span>
+            </div>
+            <div className="metric-item">
+              <Layers size={15} />
+              <span>25 Mermaid types editable by click</span>
+            </div>
+            <div className="metric-item">
+              <Keyboard size={15} />
+              <span>Press Ctrl+P anywhere on this page</span>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 1: Interactive Workbench */}
+        <section id="workbench" className="section-block workbench-section">
+          <div className="section-header-split">
+            <div>
+              <span className="section-kicker">01 · THREE VIEWS, ONE FILE</span>
+              <h2>Source, Split, or Visual—never rewriting behind your back.</h2>
+            </div>
+            <p>
+              Opening a file or switching views leaves your Markdown untouched. Try editing the
+              source below, checking off tasks, clicking the inline note bubble, or pressing{" "}
+              <kbd>Ctrl+1</kbd> / <kbd>Ctrl+2</kbd> / <kbd>Ctrl+3</kbd>.
+            </p>
+          </div>
+
+          <InteractiveWorkbench onOpenPalette={() => setPaletteOpen(true)} />
+        </section>
+
+        {/* Section 2: Interactive Visual Mermaid Editor */}
+        <section id="diagrams" className="section-block">
+          <div className="section-header-split">
+            <div>
+              <span className="section-kicker">02 · VISUAL DIAGRAM EDITING</span>
+              <h2>
+                Click a diagram. <em>Write clean Mermaid.</em>
+              </h2>
+            </div>
+            <p>
+              Edit 25 of 26 Mermaid diagram types right inside Visual view—shapes, connectors,
+              slices, Gantt tasks, Kanban cards, and colours. Every edit validates before saving and
+              writes ordinary, GitHub-compatible Mermaid code.
+            </p>
+          </div>
+
+          <DiagramStudio />
+        </section>
+
+        {/* Section 3: Focus Mode */}
+        <section id="focus" className="section-block">
+          <div className="section-header-split">
+            <div>
+              <span className="section-kicker">03 · FOCUS MODE (CTRL+SHIFT+ENTER)</span>
+              <h2>
+                Step into a <em>quiet</em> column.
+              </h2>
+            </div>
+            <p>
+              When you just want to write, every panel disappears. A single column of Newsreader
+              serif stays anchored with typewriter scrolling, paragraph dimming, a live word goal
+              ring, and a quiet timer that fades as you type.
+            </p>
+          </div>
+
+          <FocusPreview />
+        </section>
+
+        {/* Section 4: The Descent — Scroll-to-Delve Architecture */}
+        <section id="descent" className="section-block descent-section">
+          <ScrollDescent />
+        </section>
+
+        {/* Section 5: Privacy & Local-First Craft */}
+        <section id="privacy" className="section-block">
+          <div className="section-header-split">
+            <div>
+              <span className="section-kicker">05 · PRIVACY &amp; CRAFT</span>
+              <h2>Your disk is the source of truth.</h2>
+            </div>
+            <p>
+              No account required, no telemetry, no hidden proprietary database. Your notes remain
+              portable plain-text Markdown with thoughtful guardrails built in.
+            </p>
+          </div>
+
+          <PrivacyShowcase />
+        </section>
+
+        {/* Section 6: Cross-Platform Download Hub */}
+        <section id="download" className="section-block download-section">
+          <div className="section-header-center">
+            <span className="section-kicker">06 · CROSS-PLATFORM DESKTOP APP</span>
+            <h2>
+              Native on Windows, macOS &amp; <em>Linux.</em>
+            </h2>
+            <p>
+              Free, open-source software under AGPL-3.0. Every release is built transparently via
+              GitHub Actions with SHA256 checksums and signed provenance attestations.
+            </p>
+          </div>
+
+          <DownloadHub />
+        </section>
+          </>
+        )}
+      </main>
+
+      {/* Editorial Footer */}
+      <footer className="site-footer">
+        <div className="footer-inner">
+          <div className="footer-brand-col">
+            <div className="footer-brand-row">
+              <LogoMark size={24} />
+              <span className="nav-wordmark">
+                markdown<span>-flow</span>
+              </span>
+              <span className="footer-kanji" aria-hidden="true">
+                流
+              </span>
+            </div>
+            <p className="footer-tagline">
+              Created by Nicholas Owen. Free software under GNU AGPL-3.0. Your documents and exports
+              belong strictly to you.
+            </p>
+            <div className="footer-links">
+              <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+                GitHub Repository
+              </a>
+              <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer">
+                Latest Release (v0.5.1)
+              </a>
+              <a
+                href="#guide"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openGuide();
+                }}
+              >
+                Full Feature Guide
+              </a>
+              <a
+                href={`${REPO_URL}/security/advisories/new`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Security Policy
+              </a>
+            </div>
+          </div>
+
+          <div className="footer-stack-col">
+            <span className="footer-stack-title">Crafted with open foundations</span>
+            <div className="footer-stack-grid">
+              {STACK_CREDITS.map((c) => (
+                <div key={c.name} className="stack-item">
+                  <strong>{c.name}</strong>
+                  <span>{c.role}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+        fxMode={fxMode}
+        onChangeFx={setFxMode}
+        onOpenGuide={openGuide}
+        onNavigateSection={navigateHomeSection}
+      />
+    </div>
+  );
+}

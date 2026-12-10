@@ -1,0 +1,188 @@
+# markdown-flow features
+
+A local-first Markdown editor for Windows, macOS and Linux. Your notes stay ordinary `.md` files on your own disk. For installing it, see the [README](README.md).
+
+Shortcuts below are for Windows and Linux. On macOS use `Cmd` in place of `Ctrl`, and `Option` in place of `Alt`.
+
+- [Writing](#writing)
+- [Diagrams](#diagrams)
+- [Notes](#notes)
+- [Focus mode](#focus-mode)
+- [Finding things](#finding-things)
+- [Files and saving](#files-and-saving)
+- [Linking and properties](#linking-and-properties)
+- [Export](#export)
+- [GitHub repositories](#github-repositories)
+- [Appearance and settings](#appearance-and-settings)
+- [Privacy and updates](#privacy-and-updates)
+
+## Writing
+
+**Three views.** Source (plain Markdown, `Ctrl+1`), Split (both side by side, `Ctrl+2`) and Visual (formatted, `Ctrl+3`). In Split, scrolling, the current line and selected text follow from one pane to the other.
+
+**Your file is left as you wrote it.** Opening a file or switching view never rewrites it. Once you edit in the Visual view, the Markdown is saved in a consistent style, which can change details such as list markers or the spacing of table columns.
+
+**Floating toolbar (Visual).** Select text for headings, bold, italic, strikethrough, code, bulleted and numbered lists, quote and add note.
+
+**Insert menu.** Right-click in either editor, with nothing selected, to insert a table, diagram, code block, divider or note where you clicked. In Visual, the **+** beside an empty line offers the same. `Shift`+right-click gives the usual menu, with Paste and spelling.
+
+**Also supported:** GitHub-style tables and task lists, maths (`$E = mc^2$`; a price such as `$5` stays as typed), syntax-highlighted code blocks, Mermaid diagrams and pictures. Pictures saved beside a note show straight away; pictures from the web wait until you choose to show them (see [Privacy](#privacy-and-updates)).
+
+`Ctrl+B`, `Ctrl+I` and `Ctrl+E` make text bold, italic or code in both views. The full list of shortcuts is in **Settings**, under Keyboard shortcuts.
+
+## Diagrams
+
+Diagrams are written as [Mermaid](https://mermaid.js.org) code in a ` ```mermaid ` block, and drawn in the Visual view. Press **Edit** on one to change its code.
+
+### Inserting one
+
+Choose **Diagram** from the insert menu. A short row shows the common types and learns which you use most (kept on your computer). Open it up for all 26, or just type to find one.
+
+| Group | Types |
+| ----- | ----- |
+| Processes and structure | flowchart, sequence, state, class, entity relationship, use case, requirement, architecture, C4, block, swimlane |
+| Planning | Gantt, timeline, kanban, user journey, Git branches |
+| Ideas and trees | mind map, tree view, fishbone |
+| Charts | pie, XY (bar and line), quadrant, radar, Sankey, treemap, Venn |
+
+Several of these are still marked as beta by Mermaid, and may not display in other Markdown viewers.
+
+### Editing by clicking
+
+Click a part of a diagram in the Visual view (a shape, connector, slice, bar, task or label) to open a small picker for it. **Double-click** to type text in place; on a chart, double-click opens the picker with the cursor in its first box.
+
+| Diagram | What you can change by clicking |
+| ------- | ------------------------------- |
+| Flowchart, swimlane | Shapes: text, shape, fill, outline, border. Connectors: text, colour, style, delete. Connect shapes, and group them into titled boxes (in swimlanes, the lanes stay as written) |
+| State, class, entity relationship | Box text, fill and outline. Connectors: text, arrow type, ends, delete. Add connectors |
+| Sequence | Participant text, box, outline and lifeline colour. Messages: text, arrow type, delete. Add messages |
+| Block | Block and group text, fill, outline, border |
+| C4 | Name, description, technology (or type), fill and outline. Connectors: text, technology, colour |
+| Requirement | Kind, ID, text, risk and verify method; an element's type and doc ref; fill and outline. Relationships: kind |
+| Use case | Actor and use case labels, fill and outline |
+| Pie | Title, slice labels, values and colours |
+| XY (bar and line) | Title, axis titles, categories, bar and line values, the value range, colour per series |
+| Quadrant | Title, axis and quadrant labels, quadrant colours; point names, positions and colours |
+| Radar | Title, axis labels, curve names, values and colours, the scale |
+| Treemap | Names, values and colours |
+| Gantt | Title, section names; task names, start, end, status, critical and milestone |
+| Timeline | Title, sections, periods and events; section colours (or period colours when there are no sections) |
+| Kanban | Column and card text, column colours; a card's assignee, priority and ticket. Mermaid has no way to colour a single card |
+| User journey | Title, sections; task names, scores (1 to 5) and people |
+| Mind map | Node text and shape |
+| Git | Commit ID, tag and type; branch names and colours |
+| Sankey | Node names and flow amounts |
+| Tree view, fishbone | Names |
+| Architecture | Service and group labels and icons |
+| Venn | In the code |
+
+- **Every change is saved in the diagram's own code**, so it looks the same in other viewers and in exports. Each change is drawn before it is kept: if Mermaid could not draw it, a message says so and the code is left as it was.
+- **Names used on several lines** are changed on every one: a git branch, a commit ID that a cherry-pick names, a Sankey node. Boxes in state, class, entity relationship and use case diagrams keep their name in the code and get new display text, so nothing else needs to change.
+- **Colours Mermaid has no statement for**, such as chart, slice and git branch colours, are saved in an `%%{init}%%` line at the top of the diagram. Sequence, kanban column and timeline colours are saved as a style rule at the top of the diagram, which some viewers ignore.
+
+**Your own colours.** Colours and themes in a diagram's front matter (`config:` then `themeVariables:` or `theme:`) are used as written, over the app's own. A diagram with a theme of its own keeps it in both light and dark mode.
+
+**Icons.** Write `fa:fa-car` in a label (or `fab:fa-github`, `far:fa-user`) for a [Font Awesome Free](https://fontawesome.com/search?ic=free) icon. They work offline and in exports.
+
+**Layout.** In Settings, choose Dagre (curved lines) or ELK (right-angled lines).
+
+**Save as an image.** Press **Edit** on a diagram, then **Export SVG**. The file has a white background and keeps your colours. User journey diagrams, and diagrams with icons, may show blank labels in programs other than a web browser.
+
+## Notes
+
+Notes to yourself, stored as ordinary Markdown comments: `<!-- like this -->`.
+
+- **Add** one from the insert menu, from the toolbar over selected text, or with `Ctrl+Alt+M`.
+- **In Visual** each shows as a speech bubble. Click it to read, change or delete it.
+- **In Source** they are lightly tinted.
+- **The Notes button** on the left rail lists every note in the document. Click one to jump to it and open it.
+
+Notes are left out of exports and the word count, and other Markdown viewers hide them. Anyone who opens the file itself can read them, so don't put anything private in one.
+
+## Focus mode
+
+`Ctrl+Shift+Enter`, or the **Focus** button, gives you one column of formatted text and a quiet bar that fades while you type.
+
+- **Word goal:** set a target and watch the ring fill.
+- **Timer:** how long you have been in focus mode.
+- **Typewriter:** keeps the line you are writing at a steady height.
+- **Dim:** fades everything but the current paragraph.
+
+`Esc` leaves. If a menu or the toolbar is open, the first press closes that.
+
+## Finding things
+
+- **Find and replace** in the current document: `Ctrl+F` and `Ctrl+H` (macOS: `Cmd+F` and `Cmd+Option+F`), with a match-case option.
+- **Search the folder** for text in every note: `Ctrl+Shift+F` (desktop app).
+- **Command palette:** `Ctrl+P` to run any command or jump to a file; type `#` to jump to a heading.
+- **Outline:** the headings of the current document, on the left.
+
+## Files and saving
+
+- Open a single file, or a folder to browse its notes in the side panel.
+- Work on several documents in tabs: `Ctrl+Tab` and `Ctrl+Shift+Tab` move between them.
+- **Autosave** is on by default for saved files, and can be turned off.
+- Open tabs, your recent folders and unsaved text come back after a restart (see [Privacy](#privacy-and-updates)).
+- If a file changes on disk while you have unsaved edits, you choose between the disk version and yours. A save never overwrites a change made outside the app.
+- Saving is safe: the new version is written in full before it replaces the old one, so a crash or a full disk never leaves half a file.
+- The app opens notes (`.md`, `.markdown`, `.mdx`, `.txt`) up to 20 MB. It will not open or save files inside folders such as `.git`, `.ssh` or `.vscode`, and saves only notes and exports.
+- The installed app can open `.md` and `.markdown` files directly.
+
+## Linking and properties
+
+- **Wiki links:** `[[Note name]]` links to another note in the open folder. `Ctrl`+click one in the Visual view to follow it.
+- **Backlinks:** the panel lists the notes that link to this one.
+- **Properties:** edit the YAML front matter at the top of a note as text, number, checkbox, date and list fields.
+
+## Export
+
+From the **Export** button.
+
+- **PDF** (`Ctrl+Shift+E`): opens the print window; choose to save as PDF.
+- **HTML:** a single page that needs nothing else.
+
+Both use light colours, draw your diagrams, and end with a footer giving the file name, the date and time, and the app version. In PDF the footer is at the foot of every page. Notes and front matter are left out.
+
+Pictures are put into the exported page itself, so it opens without an internet connection and loads nothing from the web. Pictures from websites you have not chosen to show become links, unless **Web pictures in exports** is on in Settings → Privacy.
+
+## GitHub repositories
+
+In the desktop app, choose **GitHub** in the M menu to sign in and open a repository without cloning it. Sign-in is GitHub's own device login, so markdown-flow never sees your password, and the token is kept in your operating system's credential store. The app can only reach the repositories you install it on.
+
+Repositories open **read-only** for now: you can browse, search and read them. Saving a changed file offers to keep a copy on your computer.
+
+## Appearance and settings
+
+- **Themes:** light, dark or follow your system, from the purple **M** at the top left.
+- **Animated backgrounds:** several to choose from, or none. They start off if your system asks for reduced motion.
+- **Side panel:** `Ctrl+\` shows or hides it.
+- **Settings** (`Ctrl+,`, or **Settings…** in the M menu): autosave, diagram layout, privacy, updates and the shortcut list.
+
+## Privacy and updates
+
+Your documents stay on your computer, and the app loads nothing from the web on its own. It contacts GitHub to check for new versions, which you can turn off, and to list and read files if you sign in to open a repository.
+
+### Pictures from the web
+
+A web picture in a note shows a placeholder naming the website it comes from, so opening a note cannot tell anyone you read it. Click **Show** to load every picture from that website until the app closes. The app fetches them itself, and never from your own computer or local network (a router's or printer's address, for example). Pictures on network shares are never loaded.
+
+### Links
+
+Web links open in your browser with `Ctrl`+click, after the app asks you first and shows the real website. A plain click does nothing, so a link cannot take you anywhere by accident.
+
+### Settings → Privacy
+
+| Setting | What it does |
+| ------- | ------------ |
+| **Keep recovery copies** | Unsaved changes are kept in the app's own data folder, so they come back after a crash. Each copy is deleted when you save or close the tab, and after 30 days at most. On by default; turning it off deletes them. |
+| **Web pictures in exports** | Off: exports fetch only pictures from websites you chose to show, and the rest become links. On: exports fetch every web picture. |
+| **Recovery copies → Delete** | Deletes every recovery copy now. |
+| **Folder access → Forget folder access** | The app remembers up to 10 folders and 30 files you opened, so they reopen after a restart, and forgets any not used for 60 days. This lists them and forgets them all. What is open stays open until you close the app; after that, open them again with **Open folder**. |
+
+### Updates
+
+When there is a newer version, a bar offers **Update and restart**. Updates are signed, and the app checks the signature before installing. On Linux only the AppImage updates itself.
+
+Updating from 0.4 to 0.5: open your folder once more after updating.
+
+To report a security problem, use GitHub's private reporting: **[Report a vulnerability](https://github.com/nicholas-owen/markdown-flow/security/advisories/new)**.
