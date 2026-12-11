@@ -10,7 +10,7 @@ import {
   Lock,
 } from "lucide-react";
 import LogoMark from "./LogoMark";
-import { MOD_KEY, shortcut } from "../platform";
+import { shortcut } from "../platform";
 
 type ViewMode = "source" | "split" | "visual";
 type RailPanel = "files" | "outline" | "properties" | "notes";
@@ -228,7 +228,8 @@ export default function InteractiveWorkbench({
   const notes = useMemo(() => extractNotes(activeDoc.content), [activeDoc.content]);
 
   // The app's shortcuts work only while focus is inside this window, so the rest of the
-  // page keeps the browser's own Ctrl/⌘+1–3 (switch tab) and Ctrl/⌘+P (print).
+  // page keeps the browser's own Ctrl/⌘+1–3 (switch tab). Ctrl/⌘+P is left alone
+  // everywhere: it prints, and the palette opens from its button instead.
   const onShellKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
     const key = e.key.toLowerCase();
@@ -236,9 +237,6 @@ export default function InteractiveWorkbench({
     if (views[key]) {
       e.preventDefault();
       setView(views[key]);
-    } else if (key === "p") {
-      e.preventDefault();
-      onOpenPalette();
     }
   };
 
@@ -477,11 +475,10 @@ export default function InteractiveWorkbench({
           type="button"
           className="wb-cmd-pill"
           onClick={onOpenPalette}
-          title={`Open command palette (${shortcut("P")})`}
+          title="Open command palette"
         >
           <Search size={13} />
           <span>Search or run a command…</span>
-          <kbd>{MOD_KEY} P</kbd>
         </button>
 
         <div className="wb-titlebar-right">
