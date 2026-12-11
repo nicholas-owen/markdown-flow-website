@@ -406,6 +406,10 @@ kbd {
    1. INTERACTIVE WORKBENCH
    ========================================================= */
 .workbench-shell {
+  position: relative;
+  left: 50%;
+  translate: -50% 0;
+  width: min(1380px, calc(100vw - 48px));
   border-radius: 24px;
   background: var(--bg-tint);
   border: 1px solid var(--border-strong);

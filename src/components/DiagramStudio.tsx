@@ -107,7 +107,7 @@ const DIAGRAM_GROUPS = [
   },
   {
     name: "Charts (7)",
-    items: ["Pie", "XY (Bar & Line)", "Quadrant", "Radar", "Sankey", "Treemap", "Venn (code)"],
+    items: ["Pie", "XY (Bar & Line)", "Quadrant", "Radar", "Sankey", "Treemap", "Venn"],
   },
 ];
 

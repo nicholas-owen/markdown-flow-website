@@ -43,7 +43,7 @@ const LAYERS: DescentLayer[] = [
     colorLight: "#059669",
     colorDark: "#34d399",
     title: "Click any shape. Mutate clean syntax.",
-    body: "25 of 26 Mermaid diagram types parse into clickable targets. Every visual edit renders and validates before updating ordinary GitHub-compatible Mermaid code.",
+    body: "26 Mermaid diagram types parse into clickable targets. Every visual edit renders and validates before updating ordinary GitHub-compatible Mermaid code.",
     code: `flowchart LR\n  A(["Write .md"]) ==> B("Click Shape") --> C{"Valid Mermaid?"}`,
     meta: "Mermaid 12 + ELK / Dagre · Offline Font Awesome Icons",
   },

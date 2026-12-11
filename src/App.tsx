@@ -291,7 +291,7 @@ export default function App() {
             </div>
             <div className="metric-item">
               <Layers size={15} />
-              <span>25 Mermaid types editable by click</span>
+              <span>26 Mermaid types editable by click</span>
             </div>
             <div className="metric-item">
               <Keyboard size={15} />
@@ -327,7 +327,7 @@ export default function App() {
               </h2>
             </div>
             <p>
-              Edit 25 of 26 Mermaid diagram types right inside Visual view—shapes, connectors,
+              Edit 26 Mermaid diagram types right inside Visual view—shapes, connectors,
               slices, Gantt tasks, Kanban cards, and colours. Every edit validates before saving and
               writes ordinary, GitHub-compatible Mermaid code.
             </p>
