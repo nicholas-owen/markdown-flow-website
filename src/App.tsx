@@ -5,11 +5,10 @@ import {
   Sparkles,
   Download,
   Github,
-  Command,
   ArrowUpRight,
   Cpu,
   Layers,
-  Keyboard,
+  ShieldCheck,
 } from "lucide-react";
 import LogoMark from "./components/LogoMark";
 import BackgroundCanvas, { type BgFxMode } from "./components/BackgroundCanvas";
@@ -21,11 +20,25 @@ import DownloadHub from "./components/DownloadHub";
 import CommandPalette from "./components/CommandPalette";
 import FeatureGuide from "./components/FeatureGuide";
 import ScrollDescent from "./components/ScrollDescent";
+import { APP_VERSION_LABEL } from "./version";
+import { shortcut } from "./platform";
 
 const REPO_URL = "https://github.com/nicholas-owen/markdown-flow";
 const RELEASES_URL = `${REPO_URL}/releases/latest`;
 
 type PageView = "home" | "guide";
+type Theme = "light" | "dark";
+
+const THEME_KEY = "mf-theme";
+
+// Dark unless the visitor picked light before. index.html applies the same choice before first paint.
+function getInitialTheme(): Theme {
+  try {
+    return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
 
 function getInitialPage(): PageView {
   if (typeof window === "undefined") return "home";
@@ -42,13 +55,18 @@ const STACK_CREDITS = [
 ];
 
 export default function App() {
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const [theme, setTheme] = useState<Theme>(() => getInitialTheme());
   const [fxMode, setFxMode] = useState<BgFxMode>("dots");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [page, setPage] = useState<PageView>(() => getInitialPage());
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      /* storage blocked: the choice lasts for this visit only */
+    }
   }, [theme]);
 
   useEffect(() => {
@@ -102,17 +120,6 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
-        e.preventDefault();
-        setPaletteOpen((v) => !v);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
 
   const cycleFx = () => {
     setFxMode((m) => (m === "sumi" ? "dots" : m === "dots" ? "off" : "sumi"));
@@ -211,16 +218,6 @@ export default function App() {
               {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
             </button>
 
-            <button
-              type="button"
-              className="nav-cmd-btn"
-              onClick={() => setPaletteOpen(true)}
-              title="Open command palette (Ctrl+P)"
-            >
-              <Command size={13} />
-              <kbd>Ctrl P</kbd>
-            </button>
-
             <a
               href="#download"
               className="nav-download-btn"
@@ -230,7 +227,9 @@ export default function App() {
               }}
             >
               <Download size={14} />
-              <span>Get v0.5.1</span>
+              <span>
+                Get <span className="nav-download-version">{APP_VERSION_LABEL}</span>
+              </span>
             </a>
           </div>
         </nav>
@@ -252,7 +251,7 @@ export default function App() {
             </span>
             <span>Local-first visual Markdown · Windows, macOS &amp; Linux</span>
             <span className="eyebrow-dot" />
-            <span>v0.5.1 · AGPL-3.0</span>
+            <span className="hero-eyebrow-version">{APP_VERSION_LABEL} · AGPL-3.0</span>
           </div>
 
           <h1 className="hero-title">
@@ -294,8 +293,8 @@ export default function App() {
               <span>26 Mermaid types editable by click</span>
             </div>
             <div className="metric-item">
-              <Keyboard size={15} />
-              <span>Press Ctrl+P anywhere on this page</span>
+              <ShieldCheck size={15} />
+              <span>Zero telemetry · plain .md on disk</span>
             </div>
           </div>
         </section>
@@ -310,7 +309,8 @@ export default function App() {
             <p>
               Opening a file or switching views leaves your Markdown untouched. Try editing the
               source below, checking off tasks, clicking the inline note bubble, or pressing{" "}
-              <kbd>Ctrl+1</kbd> / <kbd>Ctrl+2</kbd> / <kbd>Ctrl+3</kbd>.
+              <kbd>{shortcut("1")}</kbd> / <kbd>{shortcut("2")}</kbd> /{" "}
+              <kbd>{shortcut("3")}</kbd> inside the window.
             </p>
           </div>
 
@@ -417,7 +417,7 @@ export default function App() {
                 GitHub Repository
               </a>
               <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer">
-                Latest Release (v0.5.1)
+                Latest Release ({APP_VERSION_LABEL})
               </a>
               <a
                 href="#guide"
@@ -433,7 +433,7 @@ export default function App() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Security Policy
+                Report a Vulnerability
               </a>
             </div>
           </div>

@@ -289,6 +289,20 @@ export default function BackgroundCanvas({
         raf = requestAnimationFrame(renderFrame);
       }
 
+      // The watermark is baked once, so redraw it when the 流 font arrives instead of keeping
+      // whichever fallback was ready on the first frame.
+      let disposed = false;
+      document.fonts
+        ?.load(`900 1em "Noto Serif JP"`, GLYPH)
+        .then(() => {
+          if (disposed) return;
+          build();
+          if (reduced) renderFrame(performance.now());
+        })
+        .catch(() => {
+          /* keep the fallback glyph */
+        });
+
       const onResize = () => {
         window.clearTimeout(resizeTimer);
         resizeTimer = window.setTimeout(build, 180);
@@ -296,6 +310,7 @@ export default function BackgroundCanvas({
       window.addEventListener("resize", onResize);
 
       return () => {
+        disposed = true;
         cancelAnimationFrame(raf);
         window.clearTimeout(resizeTimer);
         window.removeEventListener("resize", onResize);

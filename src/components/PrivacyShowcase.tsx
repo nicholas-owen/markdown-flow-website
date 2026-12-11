@@ -126,7 +126,7 @@ export default function PrivacyShowcase() {
           <div>
             <h3>Offline HTML, PDF &amp; SVG export</h3>
             <p>
-              Exports embed images inline, render Mermaid diagrams and KaTeX maths, omit private
+              Exports embed images inline, render Mermaid diagrams and KaTeX maths, leave out
               inline notes and front matter, and add a crisp page footer with filename and timestamp.
             </p>
           </div>
@@ -158,9 +158,11 @@ export default function PrivacyShowcase() {
           <div>
             <h3>Zero telemetry, signed updates</h3>
             <p>
-              The only network request is an optional check on GitHub Releases. Updates are
-              cryptographically verified with Tauri&apos;s signing key before installing, and every
-              installer ships with SHA256SUMS and GitHub build provenance attestations.
+              The app loads nothing from the web on its own. It contacts GitHub only to check for
+              updates (which you can turn off) and when you sign in to open a repository; web
+              pictures load only after you click Show. Updates are cryptographically verified with
+              Tauri&apos;s signing key before installing, and every installer ships with SHA256SUMS
+              and GitHub build provenance attestations.
             </p>
           </div>
         </div>

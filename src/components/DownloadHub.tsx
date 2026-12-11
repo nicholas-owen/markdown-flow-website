@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Download, Terminal, Copy, Check, ShieldAlert, ChevronDown } from "lucide-react";
+import { APP_VERSION_LABEL } from "../version";
 
 type OS = "windows" | "macos" | "linux";
 
@@ -95,7 +96,9 @@ export default function DownloadHub() {
       <div className="download-panel">
         <div className="download-main">
           <div>
-            <span className="download-version-tag">v0.5.1 · Free &amp; Open Source (AGPL-3.0)</span>
+            <span className="download-version-tag">
+              {APP_VERSION_LABEL} · Free &amp; Open Source (AGPL-3.0)
+            </span>
             <h3>markdown-flow for {current.name}</h3>
             <p className="download-sub">{current.subtitle}</p>
           </div>

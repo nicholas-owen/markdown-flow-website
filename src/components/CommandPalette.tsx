@@ -17,7 +17,6 @@ interface PaletteItem {
   id: string;
   group: string;
   label: string;
-  shortcut?: string;
   icon: React.ReactNode;
   run: () => void;
 }
@@ -52,58 +51,6 @@ export default function CommandPalette({
 
   const items: PaletteItem[] = useMemo(
     () => [
-      {
-        id: "theme",
-        group: "Appearance",
-        label: theme === "light" ? "Switch to Dark theme (Obsidian)" : "Switch to Light theme (Sumi Paper)",
-        shortcut: "T",
-        icon: theme === "light" ? <Moon size={15} /> : <Sun size={15} />,
-        run: () => {
-          onToggleTheme();
-          onClose();
-        },
-      },
-      {
-        id: "fx-sumi",
-        group: "Appearance",
-        label: `Background: Sumi-e ink 流 ${fxMode === "sumi" ? "(active)" : ""}`,
-        icon: <Sparkles size={15} />,
-        run: () => {
-          onChangeFx("sumi");
-          onClose();
-        },
-      },
-      {
-        id: "fx-dots",
-        group: "Appearance",
-        label: `Background: Drifting Dots ${fxMode === "dots" ? "(active)" : ""}`,
-        icon: <Sparkles size={15} />,
-        run: () => {
-          onChangeFx("dots");
-          onClose();
-        },
-      },
-      {
-        id: "fx-off",
-        group: "Appearance",
-        label: `Background: Off ${fxMode === "off" ? "(active)" : ""}`,
-        icon: <Sparkles size={15} />,
-        run: () => {
-          onChangeFx("off");
-          onClose();
-        },
-      },
-      {
-        id: "nav-guide",
-        group: "Documentation",
-        label: "Open Complete Feature Guide (FEATURES.md)",
-        shortcut: "G",
-        icon: <BookOpen size={15} />,
-        run: () => {
-          onClose();
-          onOpenGuide();
-        },
-      },
       {
         id: "nav-workbench",
         group: "Sections",
@@ -140,10 +87,19 @@ export default function CommandPalette({
         run: () => jump("privacy"),
       },
       {
+        id: "nav-guide",
+        group: "Documentation",
+        label: "Open Complete Feature Guide (FEATURES.md)",
+        icon: <BookOpen size={15} />,
+        run: () => {
+          onClose();
+          onOpenGuide();
+        },
+      },
+      {
         id: "nav-download",
         group: "Downloads",
         label: "Download for Windows, macOS & Linux",
-        shortcut: "D",
         icon: <Download size={15} />,
         run: () => jump("download"),
       },
@@ -154,6 +110,46 @@ export default function CommandPalette({
         icon: <Github size={15} />,
         run: () => {
           window.open("https://github.com/nicholas-owen/markdown-flow", "_blank", "noopener,noreferrer");
+          onClose();
+        },
+      },
+      {
+        id: "theme",
+        group: "Appearance",
+        label: theme === "light" ? "Switch to Dark theme (Obsidian)" : "Switch to Light theme (Sumi Paper)",
+        icon: theme === "light" ? <Moon size={15} /> : <Sun size={15} />,
+        run: () => {
+          onToggleTheme();
+          onClose();
+        },
+      },
+      {
+        id: "fx-sumi",
+        group: "Appearance",
+        label: `Background: Sumi-e ink 流 ${fxMode === "sumi" ? "(active)" : ""}`,
+        icon: <Sparkles size={15} />,
+        run: () => {
+          onChangeFx("sumi");
+          onClose();
+        },
+      },
+      {
+        id: "fx-dots",
+        group: "Appearance",
+        label: `Background: Drifting Dots ${fxMode === "dots" ? "(active)" : ""}`,
+        icon: <Sparkles size={15} />,
+        run: () => {
+          onChangeFx("dots");
+          onClose();
+        },
+      },
+      {
+        id: "fx-off",
+        group: "Appearance",
+        label: `Background: Off ${fxMode === "off" ? "(active)" : ""}`,
+        icon: <Sparkles size={15} />,
+        run: () => {
+          onChangeFx("off");
           onClose();
         },
       },
@@ -183,6 +179,10 @@ export default function CommandPalette({
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
+      } else if (e.key === "Tab") {
+        // Keep focus in the palette; the list is driven by the arrow keys
+        e.preventDefault();
+        inputRef.current?.focus();
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
         setSelected((s) => (filtered.length ? (s + 1) % filtered.length : 0));
@@ -201,14 +201,21 @@ export default function CommandPalette({
   if (!open) return null;
 
   return (
-    <div className="palette-scrim" onClick={onClose} role="dialog" aria-modal="true" aria-label="Command palette">
-      <div className="palette-card" onClick={(e) => e.stopPropagation()}>
+    <div className="palette-scrim" onClick={onClose}>
+      <div
+        className="palette-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="palette-input-row">
           <Search size={16} />
           <input
             ref={inputRef}
             type="text"
             placeholder="Run a command or jump to #section…"
+            aria-label="Search commands"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -233,7 +240,6 @@ export default function CommandPalette({
                   <span className="palette-icon">{item.icon}</span>
                   <span className="palette-label">{item.label}</span>
                   <span className="palette-group">{item.group}</span>
-                  {item.shortcut && <kbd>{item.shortcut}</kbd>}
                 </button>
               </li>
             ))

@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import featuresRaw from "../content/features.md?raw";
+import { APP_VERSION_LABEL } from "../version";
 
 const GITHUB_FEATURES_URL =
   "https://github.com/nicholas-owen/markdown-flow/blob/main/FEATURES.md";
@@ -39,6 +40,16 @@ function slugify(text: string): string {
 function detectPlatform(): KeyPlatform {
   if (typeof navigator === "undefined") return "win";
   return navigator.userAgent.toLowerCase().includes("mac") ? "mac" : "win";
+}
+
+/** Only web links leave the page; anything else (javascript:, data:, relative paths) is shown as text. */
+function isSafeExternalHref(href: string): boolean {
+  try {
+    const url = new URL(href);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
 }
 
 function isShortcutToken(code: string): boolean {
@@ -215,6 +226,8 @@ function renderInlineMarkdown(
               {label}
             </a>
           );
+        } else if (!isSafeExternalHref(href)) {
+          nodes.push(label);
         } else {
           nodes.push(
             <a
@@ -334,7 +347,7 @@ export default function FeatureGuide({
           <div>
             <span className="section-kicker">
               <BookOpen size={12} style={{ verticalAlign: "-1px", marginRight: 6 }} />
-              COMPLETE FEATURE GUIDE · v0.5.1
+              COMPLETE FEATURE GUIDE · {APP_VERSION_LABEL}
             </span>
             <h1>Everything in markdown-flow.</h1>
             <p className="guide-intro">

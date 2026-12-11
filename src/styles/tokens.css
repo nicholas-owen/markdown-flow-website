@@ -1,8 +1,8 @@
 /* Design tokens faithfully derived from markdown-flow's locked light & dark palettes */
 :root {
-  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
-  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-serif: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
+  --font-ui: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
   --font-jp: "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif;
 
   --radius-card: 20px;

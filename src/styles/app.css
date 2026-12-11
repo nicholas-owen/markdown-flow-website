@@ -109,9 +109,11 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .nav-wordmark {
+  white-space: nowrap;
   font-weight: 800;
   letter-spacing: -0.03em;
   font-size: 1.02rem;
@@ -133,6 +135,7 @@ kbd {
   border-radius: var(--radius-pill);
   font-size: 0.875rem;
   font-weight: 500;
+  white-space: nowrap;
   color: var(--text-muted);
   transition: color 0.18s ease, background-color 0.18s ease;
 }
@@ -155,8 +158,7 @@ kbd {
 }
 
 .nav-chip,
-.nav-icon-btn,
-.nav-cmd-btn {
+.nav-icon-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -178,9 +180,14 @@ kbd {
   justify-content: center;
 }
 
+.nav-chip,
+.nav-download-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .nav-chip:hover,
-.nav-icon-btn:hover,
-.nav-cmd-btn:hover {
+.nav-icon-btn:hover {
   border-color: var(--border-strong);
   background: var(--surface-sunken);
 }
@@ -247,6 +254,7 @@ kbd {
   font-family: var(--font-jp);
   font-weight: 900;
   font-size: 0.9rem;
+  flex-shrink: 0;
 }
 
 .eyebrow-dot {
@@ -380,7 +388,9 @@ kbd {
   margin-bottom: 10px;
 }
 
-.section-block h2 {
+/* Scoped to section headers so it never reaches headings inside the demos */
+.section-header-split h2,
+.section-header-center h2 {
   margin: 0;
   font-family: var(--font-serif);
   font-size: clamp(2rem, 4vw, 3rem);
@@ -389,7 +399,8 @@ kbd {
   letter-spacing: -0.025em;
 }
 
-.section-block h2 em {
+.section-header-split h2 em,
+.section-header-center h2 em {
   font-style: italic;
   color: var(--accent);
 }
@@ -414,6 +425,11 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* Focusable so its shortcuts work after a click anywhere in it; the ring would just be noise */
+.workbench-shell:focus {
+  outline: none;
 }
 
 .wb-titlebar {
@@ -796,6 +812,8 @@ kbd {
   overflow-y: auto;
   background: transparent;
   font-family: var(--font-mono);
+  /* Show Markdown exactly as typed: no <!-- or --> arrow ligatures */
+  font-variant-ligatures: none;
   font-size: 0.82rem;
   line-height: 1.65;
   color: var(--text);
@@ -1967,8 +1985,9 @@ kbd {
    RESPONSIVE
    ========================================================= */
 @media (max-width: 960px) {
-  .nav-links {
-    display: none;
+  .nav-links a {
+    padding: 6px 8px;
+    font-size: 0.84rem;
   }
   .section-header-split {
     grid-template-columns: 1fr;
@@ -2002,9 +2021,32 @@ kbd {
   }
 }
 
+@media (max-width: 780px) {
+  .nav-links {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
-  .nav-chip-label,
-  .nav-cmd-btn {
+  .nav-wrap {
+    padding: 0 10px;
+  }
+  .nav-bar {
+    gap: 8px;
+    padding: 8px 8px 8px 14px;
+  }
+  .nav-chip,
+  .nav-download-version {
+    display: none;
+  }
+  /* One tidy line on phones: the version is in the download section */
+  .hero-eyebrow {
+    flex-wrap: nowrap;
+    font-size: 0.76rem;
+    border-radius: 16px;
+  }
+  .eyebrow-dot,
+  .hero-eyebrow-version {
     display: none;
   }
   .footer-stack-grid {

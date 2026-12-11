@@ -1,0 +1,32 @@
+/*
+ * Self-hosted fonts: the page makes no requests to Google or any other font host.
+ * Each @font-face carries a unicode-range, so browsers download only the files they need.
+ */
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/newsreader/opsz-italic.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght-italic.css";
+
+/*
+ * Noto Serif JP, only for the 流 seal. These are the single @fontsource/noto-serif-jp 5.3.2
+ * chunks that contain U+6D41 (about 13 KB each) instead of the whole family.
+ * SIL Open Font License 1.1: see ../assets/fonts/NotoSerifJP-OFL.txt.
+ */
+@font-face {
+  font-family: "Noto Serif JP";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("../assets/fonts/noto-serif-jp-ryu-700.woff2") format("woff2");
+  unicode-range: U+6D41;
+}
+
+@font-face {
+  font-family: "Noto Serif JP";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 900;
+  src: url("../assets/fonts/noto-serif-jp-ryu-900.woff2") format("woff2");
+  unicode-range: U+6D41;
+}

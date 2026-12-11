@@ -10,6 +10,7 @@ import {
   Lock,
 } from "lucide-react";
 import LogoMark from "./LogoMark";
+import { MOD_KEY, shortcut } from "../platform";
 
 type ViewMode = "source" | "split" | "visual";
 type RailPanel = "files" | "outline" | "properties" | "notes";
@@ -40,7 +41,7 @@ A **fast**, local-first visual Markdown editor. Your notes stay ordinary \`.md\`
 ## Try editing right here
 
 - [x] Switch between Source, Split and Visual
-- [x] Click any note bubble to read private comments
+- [x] Click a note bubble to read its comment
 - [ ] Link notes with [[architecture]] and inspect backlinks
 
 > Edit in Source or Split. Scrolling, selections, and plain Markdown stay cleanly in sync.
@@ -182,7 +183,12 @@ export default function InteractiveWorkbench({
 }) {
   const [docs, setDocs] = useState<DocTab[]>(INITIAL_DOCS);
   const [activeId, setActiveId] = useState<string>("welcome");
-  const [view, setView] = useState<ViewMode>("split");
+  // Split is too cramped to type in on a phone, so narrow screens start in Visual
+  const [view, setView] = useState<ViewMode>(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 700px)").matches
+      ? "visual"
+      : "split"
+  );
   const [rail, setRail] = useState<RailPanel>("files");
   const [openNoteIdx, setOpenNoteIdx] = useState<number | null>(0);
 
@@ -221,24 +227,20 @@ export default function InteractiveWorkbench({
   const headings = useMemo(() => extractHeadings(activeDoc.content), [activeDoc.content]);
   const notes = useMemo(() => extractNotes(activeDoc.content), [activeDoc.content]);
 
-  // Support Ctrl+1 / Ctrl+2 / Ctrl+3 when not typing in another input
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return;
-      if (e.key === "1") {
-        e.preventDefault();
-        setView("source");
-      } else if (e.key === "2") {
-        e.preventDefault();
-        setView("split");
-      } else if (e.key === "3") {
-        e.preventDefault();
-        setView("visual");
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  // The app's shortcuts work only while focus is inside this window, so the rest of the
+  // page keeps the browser's own Ctrl/⌘+1–3 (switch tab) and Ctrl/⌘+P (print).
+  const onShellKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    const key = e.key.toLowerCase();
+    const views: Record<string, ViewMode> = { "1": "source", "2": "split", "3": "visual" };
+    if (views[key]) {
+      e.preventDefault();
+      setView(views[key]);
+    } else if (key === "p") {
+      e.preventDefault();
+      onOpenPalette();
+    }
+  };
 
   const updateContent = (next: string) => {
     setDocs((prev) =>
@@ -439,7 +441,12 @@ export default function InteractiveWorkbench({
   };
 
   return (
-    <div className="workbench-shell" aria-label="Interactive markdown-flow editor preview">
+    <div
+      className="workbench-shell"
+      aria-label="Interactive markdown-flow editor preview"
+      tabIndex={-1}
+      onKeyDown={onShellKeyDown}
+    >
       {/* Window Title Bar */}
       <div className="wb-titlebar">
         <div className="wb-titlebar-left">
@@ -470,11 +477,11 @@ export default function InteractiveWorkbench({
           type="button"
           className="wb-cmd-pill"
           onClick={onOpenPalette}
-          title="Open command palette"
+          title={`Open command palette (${shortcut("P")})`}
         >
           <Search size={13} />
           <span>Search or run a command…</span>
-          <kbd>Ctrl P</kbd>
+          <kbd>{MOD_KEY} P</kbd>
         </button>
 
         <div className="wb-titlebar-right">
@@ -485,7 +492,7 @@ export default function InteractiveWorkbench({
                 type="button"
                 className={view === m ? "is-active" : ""}
                 onClick={() => setView(m)}
-                title={`Switch to ${m} (Ctrl+${idx + 1})`}
+                title={`Switch to ${m} (${shortcut(String(idx + 1))})`}
               >
                 {m[0].toUpperCase() + m.slice(1)}
               </button>
