@@ -2657,3 +2657,75 @@ kbd {
     display: none;
   }
 }
+
+
+/* =========================================================
+   FROSTED CORNER SHEEN (TOP-RIGHT & BOTTOM-LEFT GLAZE)
+   ========================================================= */
+.workbench-shell,
+.diagram-canvas-card,
+.focus-preview-card,
+.descent-chamber,
+.privacy-card,
+.download-panel,
+.palette-card,
+.guide-header-card {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Soft crystalline frost glow in top-right and bottom-left corners */
+:root[data-theme="dark"] .workbench-shell::before,
+:root[data-theme="dark"] .diagram-canvas-card::before,
+:root[data-theme="dark"] .focus-preview-card::before,
+:root[data-theme="dark"] .descent-chamber::before,
+:root[data-theme="dark"] .privacy-card::before,
+:root[data-theme="dark"] .download-panel::before,
+:root[data-theme="dark"] .palette-card::before,
+:root[data-theme="dark"] .guide-header-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 6;
+  background:
+    radial-gradient(280px 140px at 100% 0%, rgba(235, 244, 255, 0.22) 0%, rgba(210, 228, 255, 0.08) 38%, transparent 72%),
+    radial-gradient(240px 130px at 0% 100%, rgba(235, 244, 255, 0.19) 0%, rgba(210, 228, 255, 0.06) 38%, transparent 72%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");
+  -webkit-mask-image:
+    radial-gradient(320px 170px at 100% 0%, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 78%),
+    radial-gradient(280px 160px at 0% 100%, #000 0%, rgba(0, 0, 0, 0.4) 45%, transparent 78%);
+  mask-image:
+    radial-gradient(320px 170px at 100% 0%, #000 0%, rgba(0, 0, 0, 0.45) 45%, transparent 78%),
+    radial-gradient(280px 160px at 0% 100%, #000 0%, rgba(0, 0, 0, 0.4) 45%, transparent 78%);
+}
+
+/* Crisp frosted rim highlight hugging the top-right and bottom-left borders */
+:root[data-theme="dark"] .workbench-shell::after,
+:root[data-theme="dark"] .diagram-canvas-card::after,
+:root[data-theme="dark"] .focus-preview-card::after,
+:root[data-theme="dark"] .descent-chamber::after,
+:root[data-theme="dark"] .privacy-card::after,
+:root[data-theme="dark"] .download-panel::after,
+:root[data-theme="dark"] .palette-card::after,
+:root[data-theme="dark"] .guide-header-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 7;
+  background:
+    radial-gradient(220px 110px at 100% 0%, rgba(255, 255, 255, 0.72) 0%, rgba(210, 228, 255, 0.25) 42%, transparent 75%),
+    radial-gradient(200px 100px at 0% 100%, rgba(255, 255, 255, 0.62) 0%, rgba(210, 228, 255, 0.2) 42%, transparent 75%);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
