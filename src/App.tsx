@@ -42,8 +42,8 @@ const STACK_CREDITS = [
 ];
 
 export default function App() {
-  const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [fxMode, setFxMode] = useState<BgFxMode>("sumi");
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const [fxMode, setFxMode] = useState<BgFxMode>("dots");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [page, setPage] = useState<PageView>(() => getInitialPage());
 
