@@ -1,0 +1,55 @@
+{
+  "tag": "v0.6.0",
+  "releaseUrl": "https://github.com/nicholas-owen/markdown-flow/releases/tag/v0.6.0",
+  "windows": {
+    "msi": {
+      "name": "markdown-flow_0.6.0_x64_en-US.msi",
+      "url": "https://github.com/nicholas-owen/markdown-flow/releases/download/v0.6.0/markdown-flow_0.6.0_x64_en-US.msi",
+      "size": "6.8 MB"
+    },
+    "exe": {
+      "name": "markdown-flow_0.6.0_x64-setup.exe",
+      "url": "https://github.com/nicholas-owen/markdown-flow/releases/download/v0.6.0/markdown-flow_0.6.0_x64-setup.exe",
+      "size": "6.1 MB"
+    }
+  },
+  "macos": {
+    "dmg": {
+      "name": "markdown-flow_0.6.0_universal.dmg",
+      "url": "https://github.com/nicholas-owen/markdown-flow/releases/download/v0.6.0/markdown-flow_0.6.0_universal.dmg",
+      "size": "13 MB"
+    }
+  },
+  "linux": {
+    "appImageX64": {
+      "name": "markdown-flow_0.6.0_amd64.AppImage",
+      "url": "https://github.com/nicholas-owen/markdown-flow/releases/download/v0.6.0/markdown-flow_0.6.0_amd64.AppImage",
+      "size": "82 MB"
+    },
+    "debX64": {
+      "name": "markdown-flow_0.6.0_amd64.deb",
+      "url": "https://github.com/nicholas-owen/markdown-flow/releases/download/v0.6.0/markdown-flow_0.6.0_amd64.deb",
+      "size": "7.3 MB"
+    },
+    "rpmX64": {
+      "name": "markdown-flow-0.6.0-1.x86_64.rpm",
+      "url": "https://github.com/nicholas-owen/markdown-flow/releases/download/v0.6.0/markdown-flow-0.6.0-1.x86_64.rpm",
+      "size": "7.3 MB"
+    },
+    "appImageArm": {
+      "name": "markdown-flow_0.6.0_aarch64.AppImage",
+      "url": "https://github.com/nicholas-owen/markdown-flow/releases/download/v0.6.0/markdown-flow_0.6.0_aarch64.AppImage",
+      "size": "80 MB"
+    },
+    "debArm": {
+      "name": "markdown-flow_0.6.0_arm64.deb",
+      "url": "https://github.com/nicholas-owen/markdown-flow/releases/download/v0.6.0/markdown-flow_0.6.0_arm64.deb",
+      "size": "7.3 MB"
+    },
+    "rpmArm": {
+      "name": "markdown-flow-0.6.0-1.aarch64.rpm",
+      "url": "https://github.com/nicholas-owen/markdown-flow/releases/download/v0.6.0/markdown-flow-0.6.0-1.aarch64.rpm",
+      "size": "7.3 MB"
+    }
+  }
+}
