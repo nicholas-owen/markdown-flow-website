@@ -116,18 +116,19 @@ const PLATFORMS: Record<
     firstRunTitle: "macOS Gatekeeper",
     steps: [
       {
-        title: "Move to Applications",
-        detail: "Open the downloaded .dmg file and drag markdown-flow into your Applications folder.",
+        title: "Move to Applications & open once",
+        detail:
+          "Open the downloaded .dmg, drag markdown-flow into Applications, and double-click it. macOS will say it cannot verify the app—click Done.",
       },
       {
-        title: "Allow on first launch (Gatekeeper)",
+        title: "Approve in System Settings → Privacy & Security",
         detail:
-          "Control-click (right-click) markdown-flow and choose Open → Open again, or approve it in System Settings → Privacy & Security → Open Anyway.",
+          'Open System Settings → Privacy & Security, scroll down to the Security section, and click "Open Anyway" next to markdown-flow (confirm with your Mac password or Touch ID).',
       },
       {
-        title: "Automatic signed updates",
+        title: "Launch normally from then on",
         detail:
-          "Once opened, macOS remembers your choice and future in-app updates are cryptographically verified.",
+          "macOS remembers your choice after the first launch, and future in-app updates are cryptographically verified automatically.",
       },
     ],
   },
