@@ -2910,3 +2910,74 @@ kbd {
 .download-all-link:hover {
   color: var(--accent-text);
 }
+
+
+/* =========================================================
+   LIVE PLAYGROUND CUE PILLS (SECTIONS 01, 02 & 03)
+   ========================================================= */
+.playground-cue {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
+  border: 1px solid color-mix(in srgb, var(--success) 38%, var(--border));
+  backdrop-filter: blur(10px);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.playground-cue strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.playground-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 60%, transparent);
+  animation: mf-pulse 2.2s ease-out infinite;
+  flex-shrink: 0;
+}
+
+@keyframes mf-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 55%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playground-dot {
+    animation: none;
+  }
+}
+
+.wb-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wb-reset-btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}

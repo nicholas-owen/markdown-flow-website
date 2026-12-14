@@ -314,6 +314,12 @@ export default function App() {
             </p>
           </div>
 
+          <div className="playground-cue">
+            <span className="playground-dot" aria-hidden="true" />
+            <strong>Live playground · Have a go:</strong>
+            <span>edit the Markdown in Source, tick checkboxes, or click the Note bubble below.</span>
+          </div>
+
           <InteractiveWorkbench onOpenPalette={() => setPaletteOpen(true)} />
         </section>
 
@@ -333,6 +339,12 @@ export default function App() {
             </p>
           </div>
 
+          <div className="playground-cue">
+            <span className="playground-dot" aria-hidden="true" />
+            <strong>Live playground · Have a go:</strong>
+            <span>click any shape or connector to change its text, geometry, or colour.</span>
+          </div>
+
           <DiagramStudio />
         </section>
 
@@ -350,6 +362,12 @@ export default function App() {
               serif stays anchored with typewriter scrolling, paragraph dimming, a live word goal
               ring, and a quiet timer that fades as you type.
             </p>
+          </div>
+
+          <div className="playground-cue">
+            <span className="playground-dot" aria-hidden="true" />
+            <strong>Live playground · Have a go:</strong>
+            <span>click any paragraph to focus it, or type in the last one to watch the word-goal ring fill.</span>
           </div>
 
           <FocusPreview />

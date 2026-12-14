@@ -8,6 +8,7 @@ import {
   Sparkles,
   Download,
   Lock,
+  RotateCcw,
 } from "lucide-react";
 import LogoMark from "./LogoMark";
 import { shortcut } from "../platform";
@@ -672,6 +673,22 @@ export default function InteractiveWorkbench({
           <span>Autosave on · UTF-8 · Plain .md</span>
         </div>
         <div className="wb-status-right">
+          {activeDoc.content !==
+            (INITIAL_DOCS.find((d) => d.id === activeDoc.id)?.content ?? "") && (
+            <>
+              <button
+                type="button"
+                className="wb-reset-btn"
+                onClick={() => {
+                  const orig = INITIAL_DOCS.find((d) => d.id === activeDoc.id);
+                  if (orig) updateContent(orig.content);
+                }}
+              >
+                <RotateCcw size={11} /> Reset demo
+              </button>
+              <span>·</span>
+            </>
+          )}
           <span>{activeDoc.content.trim().split(/\s+/).length} words</span>
           <span>·</span>
           <a href="#download" className="wb-status-link">
