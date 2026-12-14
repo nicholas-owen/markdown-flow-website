@@ -314,13 +314,15 @@ export default function App() {
             </p>
           </div>
 
-          <div className="playground-cue">
-            <span className="playground-dot" aria-hidden="true" />
-            <strong>Live playground · Have a go:</strong>
-            <span>edit the Markdown in Source, tick checkboxes, or click the Note bubble below.</span>
-          </div>
+          <div className="wb-parallax-group">
+            <div className="playground-cue">
+              <span className="playground-dot" aria-hidden="true" />
+              <strong>Live playground · Have a go:</strong>
+              <span>edit the Markdown in Source, tick checkboxes, or click the Note bubble below.</span>
+            </div>
 
-          <InteractiveWorkbench onOpenPalette={() => setPaletteOpen(true)} />
+            <InteractiveWorkbench onOpenPalette={() => setPaletteOpen(true)} />
+          </div>
         </section>
 
         {/* Section 2: Interactive Visual Mermaid Editor */}

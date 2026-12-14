@@ -2411,15 +2411,15 @@ kbd {
 }
 
 
-/* Subtle parallax lift on the workbench card */
-.workbench-shell {
+/* Subtle parallax lift on the workbench + its Live Playground pill together */
+.wb-parallax-group {
   transform: translate3d(0, var(--wb-parallax, 0px), 0);
   will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-section,
-  .workbench-shell {
+  .wb-parallax-group {
     transform: none !important;
   }
 }
