@@ -29,7 +29,7 @@ There is always one **main version**: the one everyone reads. Nobody changes it 
 2. **When you're happy, you send the proposal for review.** A colleague reads it and can leave comments.
 3. **The reviewer approves it and merges it.** Your change becomes part of the main version, for everyone.
 
-![Diagram: Viewing, the main version. Step 1: edit a file, press Save, choose Start proposal. Draft, your proposal. Step 2: Send for review. In review. Step 3: a reviewer approves and merges it on GitHub. Published, part of the main version. Side notes: if it says Main changed, choose Bring in latest; if a proposal is closed without merging, switch to the main version or keep working.](docs/images/github-guide/journey.svg)
+![Diagram: Viewing, the main version. Step 1: edit a file, press Save, choose Start proposal. Draft, your proposal. Step 2: Send for review. In review. Step 3: a reviewer approves and merges it on GitHub. Published, part of the main version. Side notes: if it says Main changed, choose Bring in latest; if a proposal is closed without merging, switch to the main version or keep working.](assets/guides/github/journey.svg)
 
 Nothing you do in markdown-flow can overwrite the main version or someone else's work.
 
@@ -144,11 +144,11 @@ markdown-flow keeps itself up to date: when there's a new version, a bar offers 
 1. In markdown-flow, click **Open Repo** in the toolbar (or the purple **M** at the top left, then **GitHub**).
 2. Click **Sign in with GitHub**.
 
-   ![The GitHub window in markdown-flow, saying: Sign in on github.com to open your repositories here. markdown-flow never sees your password. Below it is the Sign in with GitHub button.](docs/images/github-guide/signin.png)
+   ![The GitHub window in markdown-flow, saying: Sign in on github.com to open your repositories here. markdown-flow never sees your password. Below it is the Sign in with GitHub button.](assets/guides/github/signin.png)
 
 3. Your web browser opens GitHub's sign-in page, and markdown-flow shows a short code.
 
-   ![markdown-flow showing a sign-in code in large letters, WDJB-MJHT, with the words: Enter this code on the GitHub page that just opened, then approve. Buttons: Open GitHub again, and Cancel.](docs/images/github-guide/code.png)
+   ![markdown-flow showing a sign-in code in large letters, WDJB-MJHT, with the words: Enter this code on the GitHub page that just opened, then approve. Buttons: Open GitHub again, and Cancel.](assets/guides/github/code.png)
 
 4. In the browser, sign in to GitHub if asked, type the code, then click **Continue** and **Authorize**.
 5. Go back to markdown-flow. It notices by itself that you've signed in.
@@ -160,11 +160,11 @@ You stay signed in, even after restarting. markdown-flow keeps the sign-in in yo
 1. Choose your repository from the **Repository** list. Leave **Branch** as it is: that's the main version.
 2. Click **Open**.
 
-   ![The GitHub window after signing in: Signed in as sam-lee. The Repository list shows riverside-team/team-handbook, the Branch list shows main, and there are buttons Open, Sign out and Add repositories.](docs/images/github-guide/repos.png)
+   ![The GitHub window after signing in: Signed in as sam-lee. The Repository list shows riverside-team/team-handbook, the Branch list shows main, and there are buttons Open, Sign out and Add repositories.](assets/guides/github/repos.png)
 
 The repository's files appear on the left. Click one to open it.
 
-![markdown-flow with the team handbook open: the file list on the left (expenses.md, holidays.md, onboarding.md, README.md), onboarding.md in the middle as text, and on the right as it will look. In the toolbar, a grey pill says Viewing.](docs/images/github-guide/viewing.png)
+![markdown-flow with the team handbook open: the file list on the left (expenses.md, holidays.md, onboarding.md, README.md), onboarding.md in the middle as text, and on the right as it will look. In the toolbar, a grey pill says Viewing.](assets/guides/github/viewing.png)
 
 The grey **Viewing** pill in the toolbar means you're reading the main version. The line at the bottom of the window says which repository and version you're in.
 
@@ -194,17 +194,17 @@ Files on GitHub are only saved when you press **Save**. **Autosave** only saves 
 
 Click the **Draft** pill to see what you can do.
 
-![The Draft pill's menu. It names the repository, the proposal's branch and the file, and says: Update Onboarding. Your proposal. Saving adds to it. The main version doesn't change unless someone merges it on GitHub. Below are Send for review, Changes, Open pull request #12, Save a copy, Open on GitHub, Copy GitHub link and Open another repository.](docs/images/github-guide/draft-menu.png)
+![The Draft pill's menu. It names the repository, the proposal's branch and the file, and says: Update Onboarding. Your proposal. Saving adds to it. The main version doesn't change unless someone merges it on GitHub. Below are Send for review, Changes, Open pull request #12, Save a copy, Open on GitHub, Copy GitHub link and Open another repository.](assets/guides/github/draft-menu.png)
 
 **Changes** shows everything your proposal changes, compared with the main version: added lines in green with a **+**, removed lines in red with a **−**.
 
-![The Changes window for Update Onboarding. For onboarding.md it says: updated First day; added First month. Below, the new lines are shown in green with a plus sign, for example: Set up your GitHub account, and a new First month section.](docs/images/github-guide/changes.png)
+![The Changes window for Update Onboarding. For onboarding.md it says: updated First day; added First month. Below, the new lines are shown in green with a plus sign, for example: Set up your GitHub account, and a new First month section.](assets/guides/github/changes.png)
 
 ### 4. Send it for review
 
 When you're ready for others to look, click the pill, then **Send for review…**.
 
-![The Send for review window. Title: Update Onboarding. Description: Proposed in markdown-flow. Changes: onboarding.md: updated First day; added First month. Reviewers: alex-kim. A line says: Have Copilot on GitHub? Open the pull request to have it write a summary there. Buttons: Cancel and Send for review.](docs/images/github-guide/send.png)
+![The Send for review window. Title: Update Onboarding. Description: Proposed in markdown-flow. Changes: onboarding.md: updated First day; added First month. Reviewers: alex-kim. A line says: Have Copilot on GitHub? Open the pull request to have it write a summary there. Buttons: Cancel and Send for review.](assets/guides/github/send.png)
 
 1. **Title:** a short name for the change, such as "Add a first month to onboarding".
 2. **Description:** markdown-flow starts it for you with a list of what changed. Add a sentence or two on **why**, and anything you'd like the reviewer to check.
@@ -225,7 +225,7 @@ To change something they asked for, just edit the file in markdown-flow and pres
 
 Once a reviewer merges your proposal, markdown-flow tells you the next time you come back to it:
 
-![A bar above the document: Update Onboarding was merged into the main version. Buttons: Switch to the main version, and Dismiss.](docs/images/github-guide/published.png)
+![A bar above the document: Update Onboarding was merged into the main version. Buttons: Switch to the main version, and Dismiss.](assets/guides/github/published.png)
 
 Click **Switch to the main version**. You're back to **Viewing**, with your change now in it. Your next save starts a new proposal.
 
@@ -233,12 +233,12 @@ Click **Switch to the main version**. You're back to **Viewing**, with your chan
 
 | Pill | What it means | What you can do |
 |---|---|---|
-| ![Grey pill with a lock: Viewing](docs/images/github-guide/pill-viewing.png) | You're reading the main version. | Edit and **Save** to start a proposal. |
-| ![Purple pill with a pencil: Draft](docs/images/github-guide/pill-draft.png) | Your proposal, not sent yet. | Keep saving. **Changes**, **Send for review…** |
-| ![Green pill with a pencil: In review](docs/images/github-guide/pill-review.png) | Waiting for a reviewer. | Keep saving to answer feedback. **Changes** |
-| ![Amber pill with a pencil: Main changed](docs/images/github-guide/pill-main-changed.png) | Others' changes reached the main version since you started. | **Bring in latest** ([Part 5](#the-main-version-moved-on)) |
-| ![Grey pill with a lock: Published](docs/images/github-guide/pill-published.png) | Merged: your change is in the main version. | **Switch to the main version** |
-| ![Grey pill with a lock: Closed](docs/images/github-guide/pill-closed.png) | Closed without merging. | **Switch to the main version**, or keep working: saving starts a new proposal. |
+| ![Grey pill with a lock: Viewing](assets/guides/github/pill-viewing.png) | You're reading the main version. | Edit and **Save** to start a proposal. |
+| ![Purple pill with a pencil: Draft](assets/guides/github/pill-draft.png) | Your proposal, not sent yet. | Keep saving. **Changes**, **Send for review…** |
+| ![Green pill with a pencil: In review](assets/guides/github/pill-review.png) | Waiting for a reviewer. | Keep saving to answer feedback. **Changes** |
+| ![Amber pill with a pencil: Main changed](assets/guides/github/pill-main-changed.png) | Others' changes reached the main version since you started. | **Bring in latest** ([Part 5](#the-main-version-moved-on)) |
+| ![Grey pill with a lock: Published](assets/guides/github/pill-published.png) | Merged: your change is in the main version. | **Switch to the main version** |
+| ![Grey pill with a lock: Closed](assets/guides/github/pill-closed.png) | Closed without merging. | **Switch to the main version**, or keep working: saving starts a new proposal. |
 
 The pill updates itself whenever you come back to markdown-flow.
 
@@ -267,7 +267,7 @@ You can also read a proposal in markdown-flow: click **Open Repo**, choose the r
 
 If others' proposals were merged while you were working on yours, the pill turns amber: **Main changed**.
 
-![The amber Main changed pill's menu, saying: The main version has 2 newer changes that your proposal doesn't have. Bring them in to stay up to date. The first item is Bring in latest.](docs/images/github-guide/main-changed.png)
+![The amber Main changed pill's menu, saying: The main version has 2 newer changes that your proposal doesn't have. Bring them in to stay up to date. The first item is Bring in latest.](assets/guides/github/main-changed.png)
 
 Click the pill, then **Bring in latest**. markdown-flow adds the newer changes to your proposal, so it's reviewed against what everyone reads now.
 
@@ -293,7 +293,7 @@ If you and someone else changed **the same lines**, markdown-flow changes nothin
 
 If someone (or you, on another computer) saves the same proposal while you have unsaved edits, markdown-flow asks which to keep:
 
-![A bar above the document: onboarding.md was changed on GitHub (on the website, another computer or by a co-author) while you had unsaved edits. Which version do you want? Both stay in the proposal's history. Buttons: Load theirs, and Keep mine.](docs/images/github-guide/conflict.png)
+![A bar above the document: onboarding.md was changed on GitHub (on the website, another computer or by a co-author) while you had unsaved edits. Which version do you want? Both stay in the proposal's history. Buttons: Load theirs, and Keep mine.](assets/guides/github/conflict.png)
 
 - **Load theirs:** show their version and drop your unsaved edits.
 - **Keep mine:** save yours on top.
@@ -304,7 +304,7 @@ A file you haven't changed simply reloads with the newest version, and the line 
 
 ### A proposal was closed without merging
 
-![A bar above the document: Update Onboarding was closed without merging. Switch to the main version, or keep working: saving starts a new proposal. Buttons: Switch to the main version, and Keep working on it.](docs/images/github-guide/closed.png)
+![A bar above the document: Update Onboarding was closed without merging. Switch to the main version, or keep working: saving starts a new proposal. Buttons: Switch to the main version, and Keep working on it.](assets/guides/github/closed.png)
 
 **Switch to the main version** goes back to what everyone reads. **Keep working on it** keeps your text open; your next save starts a new proposal with it.
 
@@ -316,7 +316,7 @@ A file you haven't changed simply reloads with the newest version, and the line 
 
 **Use the command palette.** `Ctrl+Shift+P` (or `Ctrl+P`, then type `>`) lists every command. Type `github` to see the ones for the file in front.
 
-![The command palette with >github typed, listing: Open GitHub repo, Send for review, Show proposal changes, and Open pull request #12 on GitHub.](docs/images/github-guide/palette.png)
+![The command palette with >github typed, listing: Open GitHub repo, Send for review, Show proposal changes, and Open pull request #12 on GitHub.](assets/guides/github/palette.png)
 
 **Share a link to a file.** Click the pill → **Copy GitHub link**, and paste it into an email or chat. Anyone in the team can open it on GitHub.
 
@@ -324,7 +324,7 @@ A file you haven't changed simply reloads with the newest version, and the line 
 
 **Check what you're looking at.** The pill and the line at the bottom of the window always say which repository and version are in front. When the pill says **Viewing**, you're reading the main version.
 
-![The Viewing pill's menu: riverside-team/team-handbook, main, onboarding.md. Saving starts a proposal of your own. The main version doesn't change.](docs/images/github-guide/viewing-menu.png)
+![The Viewing pill's menu: riverside-team/team-handbook, main, onboarding.md. Saving starts a proposal of your own. The main version doesn't change.](assets/guides/github/viewing-menu.png)
 
 **Ask the right reviewers.** Reviewers must be members of the repository; markdown-flow checks this before sending, and tells you if a name is wrong. You can't review your own proposal.
 

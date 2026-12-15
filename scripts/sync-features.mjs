@@ -134,9 +134,45 @@ async function syncReleaseAssets() {
   }
 }
 
+function toDarkVariant(relPath) {
+  const dot = relPath.lastIndexOf(".");
+  if (dot <= 0) return null;
+  const stem = relPath.slice(0, dot);
+  if (stem.endsWith("_dark")) return null;
+  return `${stem}_dark${relPath.slice(dot)}`;
+}
+
+async function copyOrFetchFile(rel, preferRemote, optional = false) {
+  const localFile = path.join(LOCAL_REPO, rel);
+  const destFile = path.join(PUBLIC_DIR, rel);
+  await mkdir(path.dirname(destFile), { recursive: true });
+
+  if (!preferRemote && existsSync(localFile)) {
+    const buf = await readFile(localFile);
+    await writeFile(destFile, buf);
+    return true;
+  }
+
+  const url = `${RAW_BASE}/${rel}`;
+  const res = await fetch(url);
+  if (!res.ok) {
+    if (optional || existsSync(destFile)) {
+      if (!optional) {
+        console.warn(`Keeping existing public/${rel} (failed to fetch ${url}: ${res.status})`);
+      }
+      return false;
+    }
+    throw new Error(`Failed to fetch image ${url}: ${res.status} ${res.statusText}`);
+  }
+  const buf = Buffer.from(await res.arrayBuffer());
+  await writeFile(destFile, buf);
+  return true;
+}
+
 /**
- * Finds all relative image paths referenced in a synced Markdown file (e.g. docs/images/github-guide/*.png)
- * and copies/fetches them into public/ so the site stays 100% self-hosted under its strict CSP.
+ * Finds all relative image paths referenced in a synced Markdown file (e.g. assets/guides/github/*.png)
+ * and copies/fetches both the light image and its matching *_dark variant into public/
+ * so the site stays 100% self-hosted under its strict CSP.
  */
 async function syncReferencedImages(markdown, preferRemote) {
   const matches = [...markdown.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)];
@@ -148,33 +184,17 @@ async function syncReferencedImages(markdown, preferRemote) {
     ),
   ];
 
-  let synced = 0;
+  let syncedLight = 0;
+  let syncedDark = 0;
   for (const rel of relPaths) {
-    const localFile = path.join(LOCAL_REPO, rel);
-    const destFile = path.join(PUBLIC_DIR, rel);
-    await mkdir(path.dirname(destFile), { recursive: true });
-
-    if (!preferRemote && existsSync(localFile)) {
-      const buf = await readFile(localFile);
-      await writeFile(destFile, buf);
-      synced++;
-    } else {
-      const url = `${RAW_BASE}/${rel}`;
-      const res = await fetch(url);
-      if (!res.ok) {
-        if (existsSync(destFile)) {
-          console.warn(`Keeping existing public/${rel} (failed to fetch ${url}: ${res.status})`);
-          continue;
-        }
-        throw new Error(`Failed to fetch image ${url}: ${res.status} ${res.statusText}`);
-      }
-      const buf = Buffer.from(await res.arrayBuffer());
-      await writeFile(destFile, buf);
-      synced++;
-    }
+    if (await copyOrFetchFile(rel, preferRemote, false)) syncedLight++;
+    const darkRel = toDarkVariant(rel);
+    if (darkRel && (await copyOrFetchFile(darkRel, preferRemote, true))) syncedDark++;
   }
 
-  console.log(`Synced ${synced}/${relPaths.length} guide images -> public/docs/images/github-guide/`);
+  console.log(
+    `Synced ${syncedLight}/${relPaths.length} light and ${syncedDark}/${relPaths.length} _dark guide images -> public/assets/guides/github/`
+  );
 }
 
 /**

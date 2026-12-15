@@ -81,9 +81,18 @@ function adaptShortcut(code: string, platform: KeyPlatform): string {
     .replace(/\bShift\b/g, "⇧");
 }
 
-function resolveAssetUrl(src: string): string {
+function toDarkSrc(src: string): string {
+  const dot = src.lastIndexOf(".");
+  if (dot <= 0) return src;
+  const stem = src.slice(0, dot);
+  if (stem.endsWith("_dark")) return src;
+  return `${stem}_dark${src.slice(dot)}`;
+}
+
+function resolveAssetUrl(src: string, theme: "light" | "dark" = "light"): string {
   if (/^https?:\/\//i.test(src) || src.startsWith("data:")) return src;
-  const clean = src.replace(/^\.?\//, "");
+  const themed = theme === "dark" ? toDarkSrc(src) : src;
+  const clean = themed.replace(/^\.?\//, "");
   const base = import.meta.env.BASE_URL || "./";
   return `${base.endsWith("/") ? base : `${base}/`}${clean}`;
 }
@@ -345,11 +354,13 @@ function parseGuideMarkdown(md: string): ParsedGuide {
 }
 
 export default function FeatureGuide({
+  theme,
   activeTab,
   onSelectTab,
   onBackHome,
   onGoDownload,
 }: {
+  theme: "light" | "dark";
   activeTab: GuideTab;
   onSelectTab: (tab: GuideTab) => void;
   onBackHome: () => void;
@@ -357,7 +368,7 @@ export default function FeatureGuide({
 }) {
   const [platform, setPlatform] = useState<KeyPlatform>(() => detectPlatform());
   const [query, setQuery] = useState("");
-  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
+  const [lightbox, setLightbox] = useState<{ rawSrc: string; alt: string } | null>(null);
 
   const parsedFeatures = useMemo(() => parseGuideMarkdown(featuresRaw), []);
   const parsedGithub = useMemo(() => parseGuideMarkdown(githubGuideRaw), []);
@@ -428,7 +439,8 @@ export default function FeatureGuide({
         const im = token.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
         if (im) {
           const [, alt, rawSrc] = im;
-          const src = resolveAssetUrl(rawSrc);
+          const src = resolveAssetUrl(rawSrc, theme);
+          const fallbackSrc = resolveAssetUrl(rawSrc, "light");
           const isPill = /pill-[a-z-]+\.png$/i.test(rawSrc);
           nodes.push(
             <img
@@ -437,6 +449,11 @@ export default function FeatureGuide({
               alt={alt}
               className={isPill ? "guide-inline-pill-img" : "guide-inline-img"}
               loading="lazy"
+              onError={(e) => {
+                if (e.currentTarget.src !== fallbackSrc) {
+                  e.currentTarget.src = fallbackSrc;
+                }
+              }}
             />
           );
         }
@@ -569,16 +586,26 @@ export default function FeatureGuide({
           </pre>
         );
       case "image": {
-        const src = resolveAssetUrl(block.src);
+        const src = resolveAssetUrl(block.src, theme);
+        const fallbackSrc = resolveAssetUrl(block.src, "light");
         return (
           <figure key={idx} className="guide-figure">
             <button
               type="button"
               className="guide-figure-btn"
-              onClick={() => setLightbox({ src, alt: block.alt })}
+              onClick={() => setLightbox({ rawSrc: block.src, alt: block.alt })}
               title="Click to zoom image"
             >
-              <img src={src} alt={block.alt} loading="lazy" />
+              <img
+                src={src}
+                alt={block.alt}
+                loading="lazy"
+                onError={(e) => {
+                  if (e.currentTarget.src !== fallbackSrc) {
+                    e.currentTarget.src = fallbackSrc;
+                  }
+                }}
+              />
               <span className="guide-figure-zoom">
                 <ZoomIn size={13} /> Zoom
               </span>
@@ -835,7 +862,14 @@ export default function FeatureGuide({
             >
               <X size={18} />
             </button>
-            <img src={lightbox.src} alt={lightbox.alt} />
+            <img
+              src={resolveAssetUrl(lightbox.rawSrc, theme)}
+              alt={lightbox.alt}
+              onError={(e) => {
+                const fallback = resolveAssetUrl(lightbox.rawSrc, "light");
+                if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+              }}
+            />
             {lightbox.alt && <p className="guide-lightbox-caption">{lightbox.alt}</p>}
           </div>
         </div>

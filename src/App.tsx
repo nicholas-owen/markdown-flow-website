@@ -250,6 +250,7 @@ export default function App() {
       <main id="top" className="site-main">
         {page === "guide" ? (
           <FeatureGuide
+            theme={theme}
             activeTab={guideTab}
             onSelectTab={(tab) => openGuide(tab)}
             onBackHome={() => navigateHomeSection()}
