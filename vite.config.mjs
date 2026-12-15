@@ -16,7 +16,7 @@ function contentSecurityPolicy() {
       order: "post",
       handler(html) {
         const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
-          .map(([, body]) => `'sha256-${createHash("sha256").update(body).digest("base64")}'`)
+          .map(([, body]) => `'sha256-${createHash("sha256").update(body.replace(/\r\n/g, "\n")).digest("base64")}'`)
           .join(" ");
         const policy = [
           "default-src 'self'",

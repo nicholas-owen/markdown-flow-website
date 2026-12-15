@@ -30,6 +30,15 @@ const SOURCES = [
     syncImages: true,
   },
   {
+    name: "DIAGRAMS.md",
+    remote: process.env.DIAGRAMS_URL || `${RAW_BASE}/DIAGRAMS.md`,
+    out: "diagrams.md",
+    transform: (text) => text,
+    syncImages: true,
+    recordDimensionsOut: "diagram-dimensions.json",
+    cssScale: 1.5, // PNGs are rendered at 1.5x (1140px -> 760 CSS px)
+  },
+  {
     name: "package.json",
     remote: process.env.APP_PACKAGE_URL || `${RAW_BASE}/package.json`,
     out: "app-version.json",
@@ -47,6 +56,23 @@ function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return "";
   const mb = bytes / (1024 * 1024);
   return mb >= 10 ? `${mb.toFixed(0)} MB` : `${mb.toFixed(1)} MB`;
+}
+
+function readPngDimensions(buf) {
+  // PNG magic: 89 50 4E 47 0D 0A 1A 0A; IHDR width at bytes 16..19, height at 20..23
+  if (
+    buf.length >= 24 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47
+  ) {
+    return {
+      width: buf.readUInt32BE(16),
+      height: buf.readUInt32BE(20),
+    };
+  }
+  return null;
 }
 
 function classifyReleaseAssets(release) {
@@ -142,39 +168,36 @@ function toDarkVariant(relPath) {
   return `${stem}_dark${relPath.slice(dot)}`;
 }
 
-async function copyOrFetchFile(rel, preferRemote, optional = false) {
+async function copyOrFetchFile(rel, preferRemote, kindLabel = "image") {
   const localFile = path.join(LOCAL_REPO, rel);
   const destFile = path.join(PUBLIC_DIR, rel);
   await mkdir(path.dirname(destFile), { recursive: true });
 
-  if (!preferRemote && existsSync(localFile)) {
+  if (!preferRemote && existsSync(LOCAL_REPO)) {
+    if (!existsSync(localFile)) {
+      throw new Error(`Missing local ${kindLabel}: ../markdown-flow/${rel}`);
+    }
     const buf = await readFile(localFile);
     await writeFile(destFile, buf);
-    return true;
+    return buf;
   }
 
   const url = `${RAW_BASE}/${rel}`;
   const res = await fetch(url);
   if (!res.ok) {
-    if (optional || existsSync(destFile)) {
-      if (!optional) {
-        console.warn(`Keeping existing public/${rel} (failed to fetch ${url}: ${res.status})`);
-      }
-      return false;
-    }
-    throw new Error(`Failed to fetch image ${url}: ${res.status} ${res.statusText}`);
+    throw new Error(`Missing remote ${kindLabel}: ${url} (${res.status} ${res.statusText})`);
   }
   const buf = Buffer.from(await res.arrayBuffer());
   await writeFile(destFile, buf);
-  return true;
+  return buf;
 }
 
 /**
- * Finds all relative image paths referenced in a synced Markdown file (e.g. assets/guides/github/*.png)
- * and copies/fetches both the light image and its matching *_dark variant into public/
- * so the site stays 100% self-hosted under its strict CSP.
+ * Finds all relative image paths referenced in a synced Markdown file
+ * and copies/fetches both the light image and its matching *_dark twin into public/.
+ * Fails with a clear error if either the light image or its _dark twin is missing.
  */
-async function syncReferencedImages(markdown, preferRemote) {
+async function syncReferencedImages(markdown, preferRemote, recordDimensionsOut, cssScale = 1) {
   const matches = [...markdown.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)];
   const relPaths = [
     ...new Set(
@@ -184,23 +207,59 @@ async function syncReferencedImages(markdown, preferRemote) {
     ),
   ];
 
+  const folders = new Set();
+  const dimensions = {};
   let syncedLight = 0;
   let syncedDark = 0;
+
   for (const rel of relPaths) {
-    if (await copyOrFetchFile(rel, preferRemote, false)) syncedLight++;
+    folders.add(path.posix.dirname(rel));
+    const lightBuf = await copyOrFetchFile(rel, preferRemote, "light image");
+    syncedLight++;
+
+    if (recordDimensionsOut) {
+      const dims = readPngDimensions(lightBuf);
+      if (dims) {
+        dimensions[rel] = {
+          width: Math.round(dims.width / cssScale),
+          height: Math.round(dims.height / cssScale),
+        };
+      }
+    }
+
     const darkRel = toDarkVariant(rel);
-    if (darkRel && (await copyOrFetchFile(darkRel, preferRemote, true))) syncedDark++;
+    if (darkRel) {
+      await copyOrFetchFile(darkRel, preferRemote, "_dark twin image");
+      syncedDark++;
+    }
   }
 
+  const folderLabel =
+    folders.size > 0
+      ? [...folders].map((f) => `public/${f}/`).join(", ")
+      : "public/";
+
   console.log(
-    `Synced ${syncedLight}/${relPaths.length} light and ${syncedDark}/${relPaths.length} _dark guide images -> public/assets/guides/github/`
+    `Synced ${syncedLight}/${relPaths.length} light and ${syncedDark}/${relPaths.length} _dark guide images -> ${folderLabel}`
   );
+
+  if (recordDimensionsOut) {
+    const dimJson = `${JSON.stringify(dimensions, null, 2)}\n`;
+    await writeFile(path.join(CONTENT_DIR, recordDimensionsOut), dimJson, "utf8");
+    console.log(
+      `Recorded ${Object.keys(dimensions).length} image dimensions -> src/content/${recordDimensionsOut}`
+    );
+  }
 }
 
 /**
- * Syncs FEATURES.md, GITHUB-GUIDE.md (plus its images), app version, and latest GitHub release assets (read-only).
+ * Syncs FEATURES.md, GITHUB-GUIDE.md, DIAGRAMS.md (plus all light/_dark images),
+ * app version, and latest GitHub release assets (read-only).
  */
-async function syncOne({ name, remote, out, transform, syncImages }, preferRemote) {
+async function syncOne(
+  { name, remote, out, transform, syncImages, recordDimensionsOut, cssScale },
+  preferRemote
+) {
   const local = path.join(LOCAL_REPO, name);
   const outPath = path.join(CONTENT_DIR, out);
   let text = "";
@@ -227,7 +286,7 @@ async function syncOne({ name, remote, out, transform, syncImages }, preferRemot
   console.log(`Synced ${name} from ${sourceLabel} -> src/content/${out} (${output.length} bytes)`);
 
   if (syncImages) {
-    await syncReferencedImages(text, preferRemote);
+    await syncReferencedImages(text, preferRemote, recordDimensionsOut, cssScale);
   }
 }
 

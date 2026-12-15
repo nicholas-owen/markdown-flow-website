@@ -10,6 +10,7 @@ import {
   GitBranch,
   Shield,
   Feather,
+  LayoutGrid,
 } from "lucide-react";
 import type { BgFxMode } from "./BackgroundCanvas";
 import type { GuideTab } from "./FeatureGuide";
@@ -100,11 +101,21 @@ export default function CommandPalette({
       {
         id: "nav-github-guide",
         group: "Documentation",
-        label: "Open GitHub Team Guide (GITHUB-GUIDE.md)",
+        label: "Open GitHub team guide (GITHUB-GUIDE.md)",
         icon: <GitBranch size={15} />,
         run: () => {
           onClose();
           onOpenGuide("github");
+        },
+      },
+      {
+        id: "nav-diagram-gallery",
+        group: "Documentation",
+        label: "Open Diagram gallery (DIAGRAMS.md)",
+        icon: <LayoutGrid size={15} />,
+        run: () => {
+          onClose();
+          onOpenGuide("diagrams");
         },
       },
       {

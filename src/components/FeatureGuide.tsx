@@ -3,24 +3,38 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
+  Check,
+  Copy,
   FileCode2,
   GitBranch,
   Keyboard,
+  LayoutGrid,
   Search,
   X,
   ZoomIn,
 } from "lucide-react";
 import featuresRaw from "../content/features.md?raw";
 import githubGuideRaw from "../content/github-guide.md?raw";
+import diagramsRaw from "../content/diagrams.md?raw";
+import diagramDimensions from "../content/diagram-dimensions.json";
 import { APP_VERSION_LABEL } from "../version";
 import { isApplePlatform } from "../platform";
 
-export type GuideTab = "features" | "github";
+export type GuideTab = "features" | "github" | "diagrams";
 
 const GITHUB_URLS: Record<GuideTab, string> = {
   features: "https://github.com/nicholas-owen/markdown-flow/blob/main/FEATURES.md",
   github: "https://github.com/nicholas-owen/markdown-flow/blob/main/GITHUB-GUIDE.md",
+  diagrams: "https://github.com/nicholas-owen/markdown-flow/blob/main/DIAGRAMS.md",
 };
+
+const GUIDE_FILE_LABELS: Record<GuideTab, string> = {
+  features: "FEATURES.md",
+  github: "GITHUB-GUIDE.md",
+  diagrams: "DIAGRAMS.md",
+};
+
+const IMAGE_DIMS = diagramDimensions as Record<string, { width: number; height: number }>;
 
 type KeyPlatform = "win" | "mac";
 
@@ -43,6 +57,7 @@ interface GuideSection {
   id: string;
   title: string;
   blocks: Block[];
+  subheadings: { id: string; text: string }[];
   rawText: string;
 }
 
@@ -97,6 +112,21 @@ function resolveAssetUrl(src: string, theme: "light" | "dark" = "light"): string
   return `${base.endsWith("/") ? base : `${base}/`}${clean}`;
 }
 
+/**
+ * Matches relative or full GitHub links to FEATURES.md, GITHUB-GUIDE.md, or DIAGRAMS.md
+ * (with optional #section anchor) and maps them to internal guide tabs.
+ */
+function parseCrossGuideLink(href: string): { tab: GuideTab; anchor?: string } | null {
+  const m = href.match(
+    /^(?:https:\/\/github\.com\/nicholas-owen\/markdown-flow\/blob\/main\/)?(FEATURES|GITHUB-GUIDE|DIAGRAMS)\.md(?:#([^)\s]+))?$/i
+  );
+  if (!m) return null;
+  const file = m[1].toUpperCase();
+  const tab: GuideTab =
+    file === "FEATURES" ? "features" : file === "GITHUB-GUIDE" ? "github" : "diagrams";
+  return { tab, anchor: m[2] || undefined };
+}
+
 function parseImageLine(line: string): { alt: string; src: string } | null {
   const m = line.trim().match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
   if (!m) return null;
@@ -125,12 +155,11 @@ function blockSearchText(b: Block): string {
   }
 }
 
-function parseGuideMarkdown(md: string): ParsedGuide {
+function parseGuideMarkdown(md: string, options?: { keepContents?: boolean }): ParsedGuide {
   const rawLines = md.replace(/\r\n/g, "\n").split("\n");
   const refs: Record<string, string> = {};
   const lines: string[] = [];
 
-  // Extract reference-style link definitions: [key]: https://...
   for (const line of rawLines) {
     const rm = line.match(/^\[([^\]]+)\]:\s*(\S+)\s*$/);
     if (rm) {
@@ -145,7 +174,6 @@ function parseGuideMarkdown(md: string): ParsedGuide {
   const sections: GuideSection[] = [];
   let i = 0;
 
-  // Read H1 + intro paragraphs before first ##
   while (i < lines.length && !lines[i].startsWith("## ")) {
     const trimmed = lines[i].trim();
     if (trimmed.startsWith("# ") && !title) {
@@ -160,7 +188,6 @@ function parseGuideMarkdown(md: string): ParsedGuide {
     i++;
   }
 
-  // Parse a sequence of blocks until next ## heading
   while (i < lines.length) {
     const line = lines[i];
     if (!line.startsWith("## ")) {
@@ -171,13 +198,13 @@ function parseGuideMarkdown(md: string): ParsedGuide {
     const secTitle = line.slice(3).trim();
     i++;
 
-    // Skip redundant Markdown "## Contents" section (replaced by sticky sidebar TOC)
-    if (secTitle.toLowerCase() === "contents") {
+    if (!options?.keepContents && secTitle.toLowerCase() === "contents") {
       while (i < lines.length && !lines[i].startsWith("## ")) i++;
       continue;
     }
 
     const blocks: Block[] = [];
+    const subheadings: { id: string; text: string }[] = [];
 
     while (i < lines.length && !lines[i].startsWith("## ")) {
       const cur = lines[i];
@@ -190,12 +217,13 @@ function parseGuideMarkdown(md: string): ParsedGuide {
 
       if (cur.startsWith("### ")) {
         const text = cur.slice(4).trim();
-        blocks.push({ type: "h3", id: slugify(text), text });
+        const id = slugify(text);
+        blocks.push({ type: "h3", id, text });
+        subheadings.push({ id, text });
         i++;
         continue;
       }
 
-      // Fenced code block
       if (trimmed.startsWith("```")) {
         const lang = trimmed.slice(3).trim();
         const codeLines: string[] = [];
@@ -205,11 +233,10 @@ function parseGuideMarkdown(md: string): ParsedGuide {
           i++;
         }
         if (i < lines.length) i++;
-        blocks.push({ type: "code", lang, code: codeLines.join("\n") });
+        blocks.push({ type: "code", lang, code: codeLines.join("\n").replace(/^\n+|\n+$/g, "") });
         continue;
       }
 
-      // Standalone image
       const img = parseImageLine(cur);
       if (img) {
         blocks.push({ type: "image", alt: img.alt, src: img.src });
@@ -217,7 +244,6 @@ function parseGuideMarkdown(md: string): ParsedGuide {
         continue;
       }
 
-      // Blockquote
       if (trimmed.startsWith(">")) {
         const qLines: string[] = [];
         while (i < lines.length && lines[i].trim().startsWith(">")) {
@@ -229,7 +255,6 @@ function parseGuideMarkdown(md: string): ParsedGuide {
         continue;
       }
 
-      // Table
       if (trimmed.startsWith("|") && lines[i + 1]?.trim().startsWith("|")) {
         const headers = cur
           .split("|")
@@ -250,7 +275,6 @@ function parseGuideMarkdown(md: string): ParsedGuide {
         continue;
       }
 
-      // Ordered or Unordered list (with indented nested bullets, images, code, paragraphs)
       const isOl = /^\d+\.\s+/.test(cur);
       const isUl = /^-\s+/.test(cur);
       if (isOl || isUl) {
@@ -264,11 +288,9 @@ function parseGuideMarkdown(md: string): ParsedGuide {
           const item: ListItem = { text: m[1].trim(), children: [] };
           i++;
 
-          // Gather indented continuation lines (images, nested bullets, code blocks, paragraphs)
           while (i < lines.length) {
             const next = lines[i];
             if (!next.trim()) {
-              // Look ahead past blank lines to see if indented content continues this item
               let look = i + 1;
               while (look < lines.length && !lines[look].trim()) look++;
               if (look < lines.length && /^\s{2,}/.test(lines[look])) {
@@ -297,7 +319,11 @@ function parseGuideMarkdown(md: string): ParsedGuide {
                 i++;
               }
               if (i < lines.length) i++;
-              item.children.push({ type: "code", lang, code: codeLines.join("\n") });
+              item.children.push({
+                type: "code",
+                lang,
+                code: codeLines.join("\n").replace(/^\n+|\n+$/g, ""),
+              });
               continue;
             }
             if (nestedTrim.startsWith("- ")) {
@@ -315,7 +341,6 @@ function parseGuideMarkdown(md: string): ParsedGuide {
           }
 
           items.push(item);
-          // Skip blank line between list items if another list item follows
           if (i < lines.length && !lines[i].trim() && lines[i + 1] && itemPattern.test(lines[i + 1])) {
             i++;
           }
@@ -325,7 +350,6 @@ function parseGuideMarkdown(md: string): ParsedGuide {
         continue;
       }
 
-      // Paragraph
       const paraLines: string[] = [];
       while (
         i < lines.length &&
@@ -347,22 +371,92 @@ function parseGuideMarkdown(md: string): ParsedGuide {
     }
 
     const rawText = [secTitle.toLowerCase(), ...blocks.map(blockSearchText)].join(" ");
-    sections.push({ id: slugify(secTitle), title: secTitle, blocks, rawText });
+    sections.push({ id: slugify(secTitle), title: secTitle, blocks, subheadings, rawText });
   }
 
   return { title, intro, sections, refs };
 }
 
+function CopyableCodeBlock({ code, label }: { code: string; label?: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    const clean = code.replace(/^\s*\n+|\n+\s*$/g, "");
+    try {
+      await navigator.clipboard.writeText(clean);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* ignore clipboard error */
+    }
+  };
+
+  return (
+    <div className="guide-code-wrap">
+      <div className="guide-code-bar">
+        <span className="guide-code-lang">{label || "Mermaid"}</span>
+        <button
+          type="button"
+          className="btn-ghost-sm guide-copy-btn"
+          onClick={handleCopy}
+          aria-label={copied ? "Copied to clipboard" : "Copy diagram code"}
+        >
+          {copied ? <Check size={13} /> : <Copy size={13} />}
+          <span>{copied ? "Copied" : "Copy"}</span>
+        </button>
+        <span className="sr-only" role="status" aria-live="polite">
+          {copied ? "Copied code to clipboard" : ""}
+        </span>
+      </div>
+      <pre className="guide-code-block">
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+}
+
+/**
+ * Splits a section's blocks into logical groups starting at each ### heading,
+ * so searching in the diagram gallery keeps a diagram's heading, description,
+ * picture and code block together.
+ */
+function filterSectionBlocksBySubheading(blocks: Block[], query: string): Block[] {
+  const groups: Block[][] = [];
+  let current: Block[] = [];
+  for (const b of blocks) {
+    if (b.type === "h3" && current.length > 0) {
+      groups.push(current);
+      current = [b];
+    } else {
+      current.push(b);
+    }
+  }
+  if (current.length > 0) groups.push(current);
+
+  const matched: Block[] = [];
+  for (const g of groups) {
+    const combined = g.map(blockSearchText).join(" ");
+    if (combined.includes(query)) {
+      matched.push(...g);
+    }
+  }
+  return matched;
+}
+
 export default function FeatureGuide({
   theme,
   activeTab,
+  pendingAnchor,
+  onClearPendingAnchor,
   onSelectTab,
   onBackHome,
   onGoDownload,
 }: {
   theme: "light" | "dark";
   activeTab: GuideTab;
-  onSelectTab: (tab: GuideTab) => void;
+  pendingAnchor?: string | null;
+  onClearPendingAnchor?: () => void;
+  onSelectTab: (tab: GuideTab, anchor?: string) => void;
   onBackHome: () => void;
   onGoDownload: () => void;
 }) {
@@ -372,11 +466,35 @@ export default function FeatureGuide({
 
   const parsedFeatures = useMemo(() => parseGuideMarkdown(featuresRaw), []);
   const parsedGithub = useMemo(() => parseGuideMarkdown(githubGuideRaw), []);
-  const current = activeTab === "github" ? parsedGithub : parsedFeatures;
+  const parsedDiagrams = useMemo(
+    () => parseGuideMarkdown(diagramsRaw, { keepContents: true }),
+    []
+  );
+
+  const current =
+    activeTab === "github"
+      ? parsedGithub
+      : activeTab === "diagrams"
+        ? parsedDiagrams
+        : parsedFeatures;
 
   useEffect(() => {
     setQuery("");
   }, [activeTab]);
+
+  // Scroll to a cross-guide #section anchor after switching tabs
+  useEffect(() => {
+    if (!pendingAnchor) return;
+    const targetId = `guide-${slugify(pendingAnchor)}`;
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth" });
+      }
+      onClearPendingAnchor?.();
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [activeTab, pendingAnchor, onClearPendingAnchor]);
 
   useEffect(() => {
     if (!lightbox) return;
@@ -394,6 +512,12 @@ export default function FeatureGuide({
     return current.sections
       .map((sec) => {
         if (sec.title.toLowerCase().includes(trimmedQuery)) return sec;
+
+        if (activeTab === "diagrams" && sec.subheadings.length > 0) {
+          const matchedBlocks = filterSectionBlocksBySubheading(sec.blocks, trimmedQuery);
+          if (matchedBlocks.length === 0) return null;
+          return { ...sec, blocks: matchedBlocks };
+        }
 
         const matchingBlocks: Block[] = [];
         for (const b of sec.blocks) {
@@ -418,13 +542,17 @@ export default function FeatureGuide({
         return { ...sec, blocks: matchingBlocks };
       })
       .filter((s): s is GuideSection => s !== null);
-  }, [current.sections, trimmedQuery]);
+  }, [current.sections, trimmedQuery, activeTab]);
+
+  const scrollToHeading = (slug: string) => {
+    const id = `guide-${slugify(slug)}`;
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  };
 
   const renderInline = (text: string): React.ReactNode[] => {
     const nodes: React.ReactNode[] = [];
-    // Matches inline images, **bold**, *italic*, [label](url), [label][ref], `code`
     const pattern =
-      /(!\[[^\]]*\]\([^)]+\)|\*\*[^*]+\*\*|\*[^*\n]+\*|\[[^\]]+\]\([^)]+\)|\[[^\]]+\]\[[^\]]+\]|`[^`]+`)/g;
+      /(!\[[^\]]*\]\([^)]+\)|\*\*[^*]+\*\*|\*[^*\n]+\*|\[[^\]]+\]\([^)]+\)|\[[^\]]+\]\[[^\]]+\]|` ```[^`]* `|`[^`]+`)/g;
     let last = 0;
     let m: RegExpExecArray | null;
     let key = 0;
@@ -471,24 +599,14 @@ export default function FeatureGuide({
             ? current.refs[refMatch[2].toLowerCase()] || ""
             : "";
 
-        if (href === "FEATURES.md" || href.startsWith("FEATURES.md#")) {
+        const crossGuide = parseCrossGuideLink(href);
+        if (crossGuide) {
           nodes.push(
             <button
               key={key++}
               type="button"
               className="guide-inline-link"
-              onClick={() => onSelectTab("features")}
-            >
-              {label}
-            </button>
-          );
-        } else if (href === "GITHUB-GUIDE.md" || href.startsWith("GITHUB-GUIDE.md#")) {
-          nodes.push(
-            <button
-              key={key++}
-              type="button"
-              className="guide-inline-link"
-              onClick={() => onSelectTab("github")}
+              onClick={() => onSelectTab(crossGuide.tab, crossGuide.anchor)}
             >
               {label}
             </button>
@@ -505,15 +623,15 @@ export default function FeatureGuide({
             </button>
           );
         } else if (href.startsWith("#")) {
-          const targetId = `guide-${href.slice(1)}`;
+          const slug = href.slice(1);
           nodes.push(
             <a
               key={key++}
-              href={`#${targetId}`}
+              href={`#guide-${slugify(slug)}`}
               className="guide-inline-link"
               onClick={(e) => {
                 e.preventDefault();
-                document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
+                scrollToHeading(slug);
               }}
             >
               {label}
@@ -536,7 +654,7 @@ export default function FeatureGuide({
           nodes.push(label);
         }
       } else if (token.startsWith("`")) {
-        const code = token.slice(1, -1);
+        const code = token.slice(1, -1).trim();
         if (isShortcutToken(code)) {
           nodes.push(
             <kbd key={key++} className="guide-kbd">
@@ -581,13 +699,38 @@ export default function FeatureGuide({
         );
       case "code":
         return (
-          <pre key={idx} className="guide-code-block">
-            <code>{block.code}</code>
-          </pre>
+          <CopyableCodeBlock
+            key={idx}
+            code={block.code}
+            label={block.lang || (activeTab === "diagrams" ? "Mermaid" : "Code")}
+          />
         );
       case "image": {
         const src = resolveAssetUrl(block.src, theme);
         const fallbackSrc = resolveAssetUrl(block.src, "light");
+        const dims = IMAGE_DIMS[block.src];
+
+        // Diagram gallery pictures already include the app's rounded card: no extra border, max 760 CSS px.
+        if (activeTab === "diagrams") {
+          return (
+            <figure key={idx} className="guide-diagram-figure">
+              <img
+                src={src}
+                alt={block.alt}
+                width={dims?.width}
+                height={dims?.height}
+                loading="lazy"
+                className="guide-diagram-img"
+                onError={(e) => {
+                  if (e.currentTarget.src !== fallbackSrc) {
+                    e.currentTarget.src = fallbackSrc;
+                  }
+                }}
+              />
+            </figure>
+          );
+        }
+
         return (
           <figure key={idx} className="guide-figure">
             <button
@@ -599,6 +742,8 @@ export default function FeatureGuide({
               <img
                 src={src}
                 alt={block.alt}
+                width={dims?.width}
+                height={dims?.height}
                 loading="lazy"
                 onError={(e) => {
                   if (e.currentTarget.src !== fallbackSrc) {
@@ -661,9 +806,12 @@ export default function FeatureGuide({
     }
   };
 
+  // Sidebar TOC sections (exclude the inline "Contents" card in the diagrams tab so the TOC lists the 4 groups)
+  const tocSections = current.sections.filter((s) => s.title.toLowerCase() !== "contents");
+
   return (
     <div className="guide-page">
-      {/* Top Guide Hero & Crisp Selector */}
+      {/* Top Guide Hero & Crisp 3-Guide Selector */}
       <div className="guide-header-card">
         <div className="guide-top-row">
           <button type="button" className="btn-ghost-sm" onClick={onBackHome}>
@@ -672,8 +820,7 @@ export default function FeatureGuide({
 
           <div className="guide-source-actions">
             <span className="guide-sync-pill">
-              <FileCode2 size={13} /> Synced from{" "}
-              {activeTab === "github" ? "GITHUB-GUIDE.md" : "FEATURES.md"}
+              <FileCode2 size={13} /> Synced from {GUIDE_FILE_LABELS[activeTab]}
             </span>
             <a
               href={GITHUB_URLS[activeTab]}
@@ -686,7 +833,7 @@ export default function FeatureGuide({
           </div>
         </div>
 
-        {/* Crisp Two-Guide Selector */}
+        {/* Crisp Three-Guide Selector */}
         <div className="guide-selector" role="tablist" aria-label="Choose a guide">
           <button
             type="button"
@@ -700,10 +847,10 @@ export default function FeatureGuide({
             </span>
             <div className="guide-selector-copy">
               <div className="guide-selector-head">
-                <strong>Feature Guide</strong>
+                <strong>Feature guide</strong>
                 <span className="guide-selector-badge">{APP_VERSION_LABEL}</span>
               </div>
-              <span>Every view, Mermaid diagram type, shortcut, export &amp; privacy setting</span>
+              <span>Every view, diagram type, shortcut, export &amp; privacy setting</span>
             </div>
           </button>
 
@@ -719,10 +866,29 @@ export default function FeatureGuide({
             </span>
             <div className="guide-selector-copy">
               <div className="guide-selector-head">
-                <strong>GitHub Team Guide</strong>
+                <strong>GitHub team guide</strong>
                 <span className="guide-selector-badge">Illustrated</span>
               </div>
-              <span>Step-by-step setup &amp; collaboration workflow—no Git knowledge needed</span>
+              <span>Step-by-step setup &amp; collaboration—no Git knowledge needed</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "diagrams"}
+            className={`guide-selector-card ${activeTab === "diagrams" ? "is-active" : ""}`}
+            onClick={() => onSelectTab("diagrams")}
+          >
+            <span className="guide-selector-icon">
+              <LayoutGrid size={18} />
+            </span>
+            <div className="guide-selector-copy">
+              <div className="guide-selector-head">
+                <strong>Diagram gallery</strong>
+                <span className="guide-selector-badge">26 examples</span>
+              </div>
+              <span>An example of all 26 diagram types, with the code to copy</span>
             </div>
           </button>
         </div>
@@ -730,9 +896,11 @@ export default function FeatureGuide({
         <div className="guide-title-row">
           <div>
             <h1>
-              {activeTab === "github"
-                ? current.title || "Working together on GitHub"
-                : "Everything in markdown-flow."}
+              {activeTab === "diagrams"
+                ? current.title || "Diagram gallery"
+                : activeTab === "github"
+                  ? current.title || "Working together on GitHub"
+                  : "Everything in markdown-flow."}
             </h1>
             {current.intro.map((para, idx) => (
               <p key={idx} className="guide-intro">
@@ -749,9 +917,11 @@ export default function FeatureGuide({
             <input
               type="text"
               placeholder={
-                activeTab === "github"
-                  ? "Filter GitHub guide (e.g. proposal, review, conflict, ruleset, pill)…"
-                  : "Filter features, shortcuts, or any of the 26 Mermaid diagram types (e.g. kanban, gantt, pdf)…"
+                activeTab === "diagrams"
+                  ? "Filter the 26 diagram examples (e.g. flowchart, sequence, gantt, sankey, venn)…"
+                  : activeTab === "github"
+                    ? "Filter GitHub guide (e.g. proposal, review, conflict, ruleset, pill)…"
+                    : "Filter features, shortcuts, or any of the 26 Mermaid diagram types (e.g. kanban, gantt, pdf)…"
               }
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -800,21 +970,46 @@ export default function FeatureGuide({
           <div className="guide-toc-inner">
             <span className="guide-toc-title">On this page</span>
             <ul>
-              {current.sections.map((sec) => {
-                const isVisible = filteredSections.some((f) => f.id === sec.id);
+              {tocSections.map((sec) => {
+                const matchedSec = filteredSections.find((f) => f.id === sec.id);
+                const isVisible = Boolean(matchedSec);
                 return (
                   <li key={sec.id} className={!isVisible ? "is-muted" : ""}>
                     <a
                       href={`#guide-${sec.id}`}
                       onClick={(e) => {
                         e.preventDefault();
-                        document
-                          .getElementById(`guide-${sec.id}`)
-                          ?.scrollIntoView({ behavior: "smooth" });
+                        scrollToHeading(sec.id);
                       }}
                     >
                       {sec.title}
                     </a>
+                    {activeTab === "diagrams" && sec.subheadings.length > 0 && (
+                      <ul className="guide-toc-sub">
+                        {sec.subheadings.map((sub) => {
+                          const subVisible =
+                            !trimmedQuery ||
+                            Boolean(
+                              matchedSec?.blocks.some(
+                                (b) => b.type === "h3" && b.id === sub.id
+                              )
+                            );
+                          return (
+                            <li key={sub.id} className={!subVisible ? "is-muted" : ""}>
+                              <a
+                                href={`#guide-${sub.id}`}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  scrollToHeading(sub.id);
+                                }}
+                              >
+                                {sub.text}
+                              </a>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
                   </li>
                 );
               })}
@@ -844,7 +1039,7 @@ export default function FeatureGuide({
         </div>
       </div>
 
-      {/* Click-to-Zoom Lightbox for Guide Screenshots */}
+      {/* Click-to-Zoom Lightbox for GitHub Guide Screenshots */}
       {lightbox && (
         <div
           className="guide-lightbox-scrim"

@@ -47,7 +47,10 @@ function getInitialPage(): PageView {
 
 function getInitialGuideTab(): GuideTab {
   if (typeof window === "undefined") return "features";
-  return window.location.hash.startsWith("#guide/github") ? "github" : "features";
+  const hash = window.location.hash;
+  if (hash.startsWith("#guide/diagrams")) return "diagrams";
+  if (hash.startsWith("#guide/github")) return "github";
+  return "features";
 }
 
 const STACK_CREDITS = [
@@ -65,6 +68,7 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [page, setPage] = useState<PageView>(() => getInitialPage());
   const [guideTab, setGuideTab] = useState<GuideTab>(() => getInitialGuideTab());
+  const [pendingGuideAnchor, setPendingGuideAnchor] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -89,29 +93,47 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onHash = () => {
-      if (window.location.hash.startsWith("#guide/github")) {
+    const syncFromHash = () => {
+      const hash = window.location.hash;
+      if (hash.startsWith("#guide/diagrams")) {
+        setPage("guide");
+        setGuideTab("diagrams");
+      } else if (hash.startsWith("#guide/github")) {
         setPage("guide");
         setGuideTab("github");
-      } else if (window.location.hash.startsWith("#guide")) {
+      } else if (hash.startsWith("#guide")) {
         setPage("guide");
         setGuideTab("features");
       } else {
         setPage("home");
       }
     };
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    window.addEventListener("hashchange", syncFromHash);
+    window.addEventListener("popstate", syncFromHash);
+    return () => {
+      window.removeEventListener("hashchange", syncFromHash);
+      window.removeEventListener("popstate", syncFromHash);
+    };
   }, []);
 
-  const openGuide = (tab: GuideTab = "features") => {
+  const openGuide = (tab: GuideTab = "features", anchor?: string) => {
     setPage("guide");
     setGuideTab(tab);
-    const targetHash = tab === "github" ? "#guide/github" : "#guide";
+    const targetHash =
+      tab === "diagrams"
+        ? "#guide/diagrams"
+        : tab === "github"
+          ? "#guide/github"
+          : "#guide";
     if (window.location.hash !== targetHash) {
       window.history.pushState(null, "", targetHash);
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (anchor) {
+      setPendingGuideAnchor(anchor);
+    } else {
+      setPendingGuideAnchor(null);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const navigateHomeSection = (sectionId?: string) => {
@@ -252,7 +274,9 @@ export default function App() {
           <FeatureGuide
             theme={theme}
             activeTab={guideTab}
-            onSelectTab={(tab) => openGuide(tab)}
+            pendingAnchor={pendingGuideAnchor}
+            onClearPendingAnchor={() => setPendingGuideAnchor(null)}
+            onSelectTab={(tab, anchor) => openGuide(tab, anchor)}
             onBackHome={() => navigateHomeSection()}
             onGoDownload={() => navigateHomeSection("download")}
           />
@@ -470,7 +494,16 @@ export default function App() {
                   openGuide("github");
                 }}
               >
-                GitHub Team Guide
+                GitHub team guide
+              </a>
+              <a
+                href="#guide/diagrams"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openGuide("diagrams");
+                }}
+              >
+                Diagram gallery
               </a>
               <a
                 href={`${REPO_URL}/security/advisories/new`}

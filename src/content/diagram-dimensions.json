@@ -1,0 +1,106 @@
+{
+  "assets/guides/feature/flowchart.png": {
+    "width": 760,
+    "height": 151
+  },
+  "assets/guides/feature/sequence.png": {
+    "width": 760,
+    "height": 451
+  },
+  "assets/guides/feature/state.png": {
+    "width": 760,
+    "height": 500
+  },
+  "assets/guides/feature/class.png": {
+    "width": 760,
+    "height": 697
+  },
+  "assets/guides/feature/er.png": {
+    "width": 760,
+    "height": 749
+  },
+  "assets/guides/feature/usecase.png": {
+    "width": 760,
+    "height": 375
+  },
+  "assets/guides/feature/requirement.png": {
+    "width": 760,
+    "height": 444
+  },
+  "assets/guides/feature/architecture.png": {
+    "width": 760,
+    "height": 290
+  },
+  "assets/guides/feature/c4.png": {
+    "width": 760,
+    "height": 655
+  },
+  "assets/guides/feature/block.png": {
+    "width": 760,
+    "height": 126
+  },
+  "assets/guides/feature/swimlane.png": {
+    "width": 760,
+    "height": 301
+  },
+  "assets/guides/feature/gantt.png": {
+    "width": 760,
+    "height": 215
+  },
+  "assets/guides/feature/timeline.png": {
+    "width": 760,
+    "height": 509
+  },
+  "assets/guides/feature/kanban.png": {
+    "width": 760,
+    "height": 176
+  },
+  "assets/guides/feature/journey.png": {
+    "width": 760,
+    "height": 322
+  },
+  "assets/guides/feature/git.png": {
+    "width": 760,
+    "height": 208
+  },
+  "assets/guides/feature/mindmap.png": {
+    "width": 760,
+    "height": 279
+  },
+  "assets/guides/feature/treeview.png": {
+    "width": 760,
+    "height": 298
+  },
+  "assets/guides/feature/fishbone.png": {
+    "width": 760,
+    "height": 609
+  },
+  "assets/guides/feature/pie.png": {
+    "width": 760,
+    "height": 478
+  },
+  "assets/guides/feature/xy.png": {
+    "width": 760,
+    "height": 528
+  },
+  "assets/guides/feature/quadrant.png": {
+    "width": 760,
+    "height": 528
+  },
+  "assets/guides/feature/radar.png": {
+    "width": 760,
+    "height": 728
+  },
+  "assets/guides/feature/sankey.png": {
+    "width": 760,
+    "height": 428
+  },
+  "assets/guides/feature/treemap.png": {
+    "width": 760,
+    "height": 299
+  },
+  "assets/guides/feature/venn.png": {
+    "width": 760,
+    "height": 437
+  }
+}
