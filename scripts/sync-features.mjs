@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const CONTENT_DIR = path.join(ROOT, "src", "content");
+const PUBLIC_DIR = path.join(ROOT, "public");
 const LOCAL_REPO = path.resolve(ROOT, "..", "markdown-flow");
 const REPO_SLUG = "nicholas-owen/markdown-flow";
 const RAW_BASE = `https://raw.githubusercontent.com/${REPO_SLUG}/main`;
@@ -20,6 +21,13 @@ const SOURCES = [
     remote: process.env.FEATURES_URL || `${RAW_BASE}/FEATURES.md`,
     out: "features.md",
     transform: (text) => text,
+  },
+  {
+    name: "GITHUB-GUIDE.md",
+    remote: process.env.GITHUB_GUIDE_URL || `${RAW_BASE}/GITHUB-GUIDE.md`,
+    out: "github-guide.md",
+    transform: (text) => text,
+    syncImages: true,
   },
   {
     name: "package.json",
@@ -127,14 +135,54 @@ async function syncReleaseAssets() {
 }
 
 /**
- * Syncs FEATURES.md, app version, and latest GitHub release asset URLs (read-only).
- * Order of preference for repo files:
- *   1. --remote flag or CI environment -> fetch from GitHub raw URLs
- *   2. Local sibling repo ../markdown-flow (read-only)
- *   3. Fallback to the remote GitHub raw URLs
+ * Finds all relative image paths referenced in a synced Markdown file (e.g. docs/images/github-guide/*.png)
+ * and copies/fetches them into public/ so the site stays 100% self-hosted under its strict CSP.
  */
-async function syncOne({ name, remote, out, transform }, preferRemote) {
+async function syncReferencedImages(markdown, preferRemote) {
+  const matches = [...markdown.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)];
+  const relPaths = [
+    ...new Set(
+      matches
+        .map((m) => m[1])
+        .filter((p) => !/^https?:\/\//i.test(p) && !p.startsWith("data:") && !p.includes(".."))
+    ),
+  ];
+
+  let synced = 0;
+  for (const rel of relPaths) {
+    const localFile = path.join(LOCAL_REPO, rel);
+    const destFile = path.join(PUBLIC_DIR, rel);
+    await mkdir(path.dirname(destFile), { recursive: true });
+
+    if (!preferRemote && existsSync(localFile)) {
+      const buf = await readFile(localFile);
+      await writeFile(destFile, buf);
+      synced++;
+    } else {
+      const url = `${RAW_BASE}/${rel}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        if (existsSync(destFile)) {
+          console.warn(`Keeping existing public/${rel} (failed to fetch ${url}: ${res.status})`);
+          continue;
+        }
+        throw new Error(`Failed to fetch image ${url}: ${res.status} ${res.statusText}`);
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      await writeFile(destFile, buf);
+      synced++;
+    }
+  }
+
+  console.log(`Synced ${synced}/${relPaths.length} guide images -> public/docs/images/github-guide/`);
+}
+
+/**
+ * Syncs FEATURES.md, GITHUB-GUIDE.md (plus its images), app version, and latest GitHub release assets (read-only).
+ */
+async function syncOne({ name, remote, out, transform, syncImages }, preferRemote) {
   const local = path.join(LOCAL_REPO, name);
+  const outPath = path.join(CONTENT_DIR, out);
   let text = "";
   let sourceLabel = "";
 
@@ -144,6 +192,10 @@ async function syncOne({ name, remote, out, transform }, preferRemote) {
   } else {
     const res = await fetch(remote);
     if (!res.ok) {
+      if (existsSync(outPath)) {
+        console.warn(`Keeping existing src/content/${out} (failed to fetch ${remote}: ${res.status})`);
+        return;
+      }
       throw new Error(`Failed to fetch ${remote}: ${res.status} ${res.statusText}`);
     }
     text = await res.text();
@@ -151,8 +203,12 @@ async function syncOne({ name, remote, out, transform }, preferRemote) {
   }
 
   const output = transform(text);
-  await writeFile(path.join(CONTENT_DIR, out), output, "utf8");
+  await writeFile(outPath, output, "utf8");
   console.log(`Synced ${name} from ${sourceLabel} -> src/content/${out} (${output.length} bytes)`);
+
+  if (syncImages) {
+    await syncReferencedImages(text, preferRemote);
+  }
 }
 
 async function sync() {

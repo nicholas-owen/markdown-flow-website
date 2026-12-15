@@ -2981,3 +2981,313 @@ kbd {
   color: var(--text);
   border-color: var(--accent);
 }
+
+
+/* =========================================================
+   GUIDES HUB SELECTOR, RICH MARKDOWN & LIGHTBOX
+   ========================================================= */
+.guide-selector {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+}
+
+.guide-selector-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 15px 18px;
+  border-radius: 13px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.guide-selector-card:hover {
+  background: var(--surface-glass);
+}
+
+.guide-selector-card.is-active {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 10px 28px -10px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.guide-selector-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.guide-selector-card.is-active .guide-selector-icon {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.guide-selector-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.guide-selector-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.guide-selector-head strong {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.guide-selector-badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-tint);
+  color: var(--accent-text);
+}
+
+.guide-selector-copy > span {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.guide-selector-card.is-active .guide-selector-copy > span {
+  color: var(--text-secondary);
+}
+
+.guide-intro + .guide-intro {
+  margin-top: 8px;
+}
+
+.guide-ol {
+  margin: 0 0 16px;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 0.94rem;
+  color: var(--text-secondary);
+}
+
+.guide-ol li::marker {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.guide-ol li strong,
+.guide-ul li strong {
+  color: var(--text);
+}
+
+.guide-ol .guide-ul,
+.guide-ul .guide-ul {
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+
+.guide-quote {
+  margin: 14px 0 18px;
+  padding: 14px 18px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 14px 14px 0;
+  background: var(--surface-sunken);
+}
+
+.guide-quote p:last-child {
+  margin-bottom: 0;
+}
+
+.guide-code-block {
+  margin: 12px 0 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--text);
+  overflow-x: auto;
+}
+
+:root[data-theme="dark"] .guide-code-block {
+  background: var(--surface-code);
+  color: #c7d2fe;
+}
+
+.guide-figure {
+  margin: 16px 0 20px;
+}
+
+.guide-figure-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface-sunken);
+  cursor: zoom-in;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.guide-figure-btn:hover {
+  border-color: var(--accent);
+}
+
+.guide-figure-btn img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+:root[data-theme="dark"] .guide-figure-btn img {
+  background: #14161d;
+}
+
+.guide-figure-zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(12, 13, 17, 0.78);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.guide-figure-btn:hover .guide-figure-zoom,
+.guide-figure-btn:focus-visible .guide-figure-zoom {
+  opacity: 1;
+}
+
+.guide-inline-pill-img {
+  display: inline-block;
+  height: 26px;
+  width: auto;
+  vertical-align: middle;
+  border-radius: 999px;
+}
+
+.guide-inline-img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+/* Zoom Lightbox */
+.guide-lightbox-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(6, 7, 12, 0.82);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.guide-lightbox-card {
+  position: relative;
+  max-width: min(1080px, 94vw);
+  max-height: 90vh;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-float);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guide-lightbox-card img {
+  max-width: 100%;
+  max-height: 76vh;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.guide-lightbox-caption {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.guide-lightbox-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.privacy-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.privacy-card-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+  .guide-selector {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,25 +1,42 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
   FileCode2,
+  GitBranch,
   Keyboard,
   Search,
   X,
+  ZoomIn,
 } from "lucide-react";
 import featuresRaw from "../content/features.md?raw";
+import githubGuideRaw from "../content/github-guide.md?raw";
 import { APP_VERSION_LABEL } from "../version";
+import { isApplePlatform } from "../platform";
 
-const GITHUB_FEATURES_URL =
-  "https://github.com/nicholas-owen/markdown-flow/blob/main/FEATURES.md";
+export type GuideTab = "features" | "github";
+
+const GITHUB_URLS: Record<GuideTab, string> = {
+  features: "https://github.com/nicholas-owen/markdown-flow/blob/main/FEATURES.md",
+  github: "https://github.com/nicholas-owen/markdown-flow/blob/main/GITHUB-GUIDE.md",
+};
 
 type KeyPlatform = "win" | "mac";
+
+interface ListItem {
+  text: string;
+  children: Block[];
+}
 
 type Block =
   | { type: "h3"; id: string; text: string }
   | { type: "p"; text: string }
-  | { type: "ul"; items: string[] }
+  | { type: "quote"; lines: string[] }
+  | { type: "code"; lang: string; code: string }
+  | { type: "image"; alt: string; src: string }
+  | { type: "ul"; items: ListItem[] }
+  | { type: "ol"; items: ListItem[] }
   | { type: "table"; headers: string[]; rows: string[][] };
 
 interface GuideSection {
@@ -29,27 +46,24 @@ interface GuideSection {
   rawText: string;
 }
 
+interface ParsedGuide {
+  title: string;
+  intro: string[];
+  sections: GuideSection[];
+  refs: Record<string, string>;
+}
+
 function slugify(text: string): string {
   return text
     .toLowerCase()
+    .replace(/['’]/g, "")
     .replace(/[^a-z0-9\s-]/g, "")
     .trim()
     .replace(/\s+/g, "-");
 }
 
 function detectPlatform(): KeyPlatform {
-  if (typeof navigator === "undefined") return "win";
-  return navigator.userAgent.toLowerCase().includes("mac") ? "mac" : "win";
-}
-
-/** Only web links leave the page; anything else (javascript:, data:, relative paths) is shown as text. */
-function isSafeExternalHref(href: string): boolean {
-  try {
-    const url = new URL(href);
-    return url.protocol === "https:" || url.protocol === "http:";
-  } catch {
-    return false;
-  }
+  return isApplePlatform() ? "mac" : "win";
 }
 
 function isShortcutToken(code: string): boolean {
@@ -58,7 +72,6 @@ function isShortcutToken(code: string): boolean {
 
 function adaptShortcut(code: string, platform: KeyPlatform): string {
   if (platform === "win") return code;
-  // On macOS, switching tabs stays Control+Tab
   if (/^Ctrl\+(Shift\+)?Tab$/i.test(code)) {
     return code.replace(/^Ctrl\+/i, "Control+");
   }
@@ -68,167 +81,428 @@ function adaptShortcut(code: string, platform: KeyPlatform): string {
     .replace(/\bShift\b/g, "⇧");
 }
 
-function parseFeaturesMarkdown(md: string): {
-  intro: string;
-  sections: GuideSection[];
-} {
-  const lines = md.replace(/\r\n/g, "\n").split("\n");
-  let intro = "";
+function resolveAssetUrl(src: string): string {
+  if (/^https?:\/\//i.test(src) || src.startsWith("data:")) return src;
+  const clean = src.replace(/^\.?\//, "");
+  const base = import.meta.env.BASE_URL || "./";
+  return `${base.endsWith("/") ? base : `${base}/`}${clean}`;
+}
+
+function parseImageLine(line: string): { alt: string; src: string } | null {
+  const m = line.trim().match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+  if (!m) return null;
+  return { alt: m[1], src: m[2] };
+}
+
+function blockSearchText(b: Block): string {
+  switch (b.type) {
+    case "h3":
+    case "p":
+      return b.text.toLowerCase();
+    case "quote":
+      return b.lines.join(" ").toLowerCase();
+    case "code":
+      return b.code.toLowerCase();
+    case "image":
+      return b.alt.toLowerCase();
+    case "ul":
+    case "ol":
+      return b.items
+        .map((it) => `${it.text} ${it.children.map(blockSearchText).join(" ")}`)
+        .join(" ")
+        .toLowerCase();
+    case "table":
+      return b.rows.map((r) => r.join(" ")).join(" ").toLowerCase();
+  }
+}
+
+function parseGuideMarkdown(md: string): ParsedGuide {
+  const rawLines = md.replace(/\r\n/g, "\n").split("\n");
+  const refs: Record<string, string> = {};
+  const lines: string[] = [];
+
+  // Extract reference-style link definitions: [key]: https://...
+  for (const line of rawLines) {
+    const rm = line.match(/^\[([^\]]+)\]:\s*(\S+)\s*$/);
+    if (rm) {
+      refs[rm[1].toLowerCase()] = rm[2];
+    } else {
+      lines.push(line);
+    }
+  }
+
+  let title = "";
+  const intro: string[] = [];
   const sections: GuideSection[] = [];
-  let current: GuideSection | null = null;
   let i = 0;
 
-  // Skip H1 and gather intro paragraph before first ##
+  // Read H1 + intro paragraphs before first ##
   while (i < lines.length && !lines[i].startsWith("## ")) {
-    const line = lines[i].trim();
-    if (
-      line &&
-      !line.startsWith("# ") &&
-      !line.startsWith("- [") &&
-      !line.startsWith("Shortcuts below")
+    const trimmed = lines[i].trim();
+    if (trimmed.startsWith("# ") && !title) {
+      title = trimmed.slice(2).trim();
+    } else if (
+      trimmed &&
+      !trimmed.startsWith("- [") &&
+      !trimmed.startsWith("Shortcuts below")
     ) {
-      intro = intro ? `${intro} ${line}` : line;
+      intro.push(trimmed);
     }
     i++;
   }
 
+  // Parse a sequence of blocks until next ## heading
   while (i < lines.length) {
     const line = lines[i];
-
-    if (line.startsWith("## ")) {
-      const title = line.slice(3).trim();
-      current = {
-        id: slugify(title),
-        title,
-        blocks: [],
-        rawText: title.toLowerCase(),
-      };
-      sections.push(current);
+    if (!line.startsWith("## ")) {
       i++;
       continue;
     }
 
-    if (!current) {
-      i++;
+    const secTitle = line.slice(3).trim();
+    i++;
+
+    // Skip redundant Markdown "## Contents" section (replaced by sticky sidebar TOC)
+    if (secTitle.toLowerCase() === "contents") {
+      while (i < lines.length && !lines[i].startsWith("## ")) i++;
       continue;
     }
 
-    if (line.startsWith("### ")) {
-      const text = line.slice(4).trim();
-      current.blocks.push({ type: "h3", id: slugify(text), text });
-      current.rawText += " " + text.toLowerCase();
-      i++;
-      continue;
-    }
+    const blocks: Block[] = [];
 
-    // Table
-    if (line.trim().startsWith("|") && lines[i + 1]?.trim().startsWith("|")) {
-      const headers = line
-        .split("|")
-        .slice(1, -1)
-        .map((c) => c.trim());
-      i += 2;
-      const rows: string[][] = [];
-      while (i < lines.length && lines[i].trim().startsWith("|")) {
-        const row = lines[i]
+    while (i < lines.length && !lines[i].startsWith("## ")) {
+      const cur = lines[i];
+      const trimmed = cur.trim();
+
+      if (!trimmed) {
+        i++;
+        continue;
+      }
+
+      if (cur.startsWith("### ")) {
+        const text = cur.slice(4).trim();
+        blocks.push({ type: "h3", id: slugify(text), text });
+        i++;
+        continue;
+      }
+
+      // Fenced code block
+      if (trimmed.startsWith("```")) {
+        const lang = trimmed.slice(3).trim();
+        const codeLines: string[] = [];
+        i++;
+        while (i < lines.length && !lines[i].trim().startsWith("```")) {
+          codeLines.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length) i++;
+        blocks.push({ type: "code", lang, code: codeLines.join("\n") });
+        continue;
+      }
+
+      // Standalone image
+      const img = parseImageLine(cur);
+      if (img) {
+        blocks.push({ type: "image", alt: img.alt, src: img.src });
+        i++;
+        continue;
+      }
+
+      // Blockquote
+      if (trimmed.startsWith(">")) {
+        const qLines: string[] = [];
+        while (i < lines.length && lines[i].trim().startsWith(">")) {
+          const content = lines[i].trim().replace(/^>\s?/, "");
+          if (content) qLines.push(content);
+          i++;
+        }
+        blocks.push({ type: "quote", lines: qLines });
+        continue;
+      }
+
+      // Table
+      if (trimmed.startsWith("|") && lines[i + 1]?.trim().startsWith("|")) {
+        const headers = cur
           .split("|")
           .slice(1, -1)
           .map((c) => c.trim());
-        rows.push(row);
-        current.rawText += " " + row.join(" ").toLowerCase();
-        i++;
+        i += 2;
+        const rows: string[][] = [];
+        while (i < lines.length && lines[i].trim().startsWith("|")) {
+          rows.push(
+            lines[i]
+              .split("|")
+              .slice(1, -1)
+              .map((c) => c.trim())
+          );
+          i++;
+        }
+        blocks.push({ type: "table", headers, rows });
+        continue;
       }
-      current.blocks.push({ type: "table", headers, rows });
-      continue;
-    }
 
-    // Bullet list
-    if (line.startsWith("- ")) {
-      const items: string[] = [];
-      while (i < lines.length && lines[i].startsWith("- ")) {
-        const item = lines[i].slice(2).trim();
-        items.push(item);
-        current.rawText += " " + item.toLowerCase();
-        i++;
+      // Ordered or Unordered list (with indented nested bullets, images, code, paragraphs)
+      const isOl = /^\d+\.\s+/.test(cur);
+      const isUl = /^-\s+/.test(cur);
+      if (isOl || isUl) {
+        const listType = isOl ? "ol" : "ul";
+        const itemPattern = isOl ? /^\d+\.\s+(.*)$/ : /^-\s+(.*)$/;
+        const items: ListItem[] = [];
+
+        while (i < lines.length) {
+          const m = lines[i].match(itemPattern);
+          if (!m) break;
+          const item: ListItem = { text: m[1].trim(), children: [] };
+          i++;
+
+          // Gather indented continuation lines (images, nested bullets, code blocks, paragraphs)
+          while (i < lines.length) {
+            const next = lines[i];
+            if (!next.trim()) {
+              // Look ahead past blank lines to see if indented content continues this item
+              let look = i + 1;
+              while (look < lines.length && !lines[look].trim()) look++;
+              if (look < lines.length && /^\s{2,}/.test(lines[look])) {
+                i = look;
+                continue;
+              }
+              break;
+            }
+            if (!/^\s{2,}/.test(next)) break;
+
+            const nestedTrim = next.trim();
+            const nestedImg = parseImageLine(nestedTrim);
+            if (nestedImg) {
+              item.children.push({ type: "image", alt: nestedImg.alt, src: nestedImg.src });
+              i++;
+              continue;
+            }
+            if (nestedTrim.startsWith("```")) {
+              const lang = nestedTrim.slice(3).trim();
+              const indentMatch = next.match(/^(\s+)/);
+              const indentLen = indentMatch ? indentMatch[1].length : 3;
+              const codeLines: string[] = [];
+              i++;
+              while (i < lines.length && !lines[i].trim().startsWith("```")) {
+                codeLines.push(lines[i].slice(Math.min(indentLen, lines[i].search(/\S|$/))));
+                i++;
+              }
+              if (i < lines.length) i++;
+              item.children.push({ type: "code", lang, code: codeLines.join("\n") });
+              continue;
+            }
+            if (nestedTrim.startsWith("- ")) {
+              const subItems: ListItem[] = [];
+              while (i < lines.length && /^\s{2,}-\s+/.test(lines[i])) {
+                subItems.push({ text: lines[i].trim().slice(2).trim(), children: [] });
+                i++;
+              }
+              item.children.push({ type: "ul", items: subItems });
+              continue;
+            }
+
+            item.children.push({ type: "p", text: nestedTrim });
+            i++;
+          }
+
+          items.push(item);
+          // Skip blank line between list items if another list item follows
+          if (i < lines.length && !lines[i].trim() && lines[i + 1] && itemPattern.test(lines[i + 1])) {
+            i++;
+          }
+        }
+
+        blocks.push({ type: listType, items });
+        continue;
       }
-      current.blocks.push({ type: "ul", items });
-      continue;
-    }
 
-    // Paragraph
-    if (line.trim().length > 0) {
+      // Paragraph
       const paraLines: string[] = [];
       while (
         i < lines.length &&
         lines[i].trim().length > 0 &&
         !lines[i].startsWith("## ") &&
         !lines[i].startsWith("### ") &&
-        !lines[i].startsWith("- ") &&
-        !lines[i].trim().startsWith("|")
+        !/^(-\s+|\d+\.\s+)/.test(lines[i]) &&
+        !lines[i].trim().startsWith("|") &&
+        !lines[i].trim().startsWith(">") &&
+        !lines[i].trim().startsWith("```") &&
+        !parseImageLine(lines[i])
       ) {
         paraLines.push(lines[i].trim());
         i++;
       }
-      const text = paraLines.join(" ");
-      current.blocks.push({ type: "p", text });
-      current.rawText += " " + text.toLowerCase();
-      continue;
+      if (paraLines.length > 0) {
+        blocks.push({ type: "p", text: paraLines.join(" ") });
+      }
     }
 
-    i++;
+    const rawText = [secTitle.toLowerCase(), ...blocks.map(blockSearchText)].join(" ");
+    sections.push({ id: slugify(secTitle), title: secTitle, blocks, rawText });
   }
 
-  return { intro, sections };
+  return { title, intro, sections, refs };
 }
 
-function renderInlineMarkdown(
-  text: string,
-  platform: KeyPlatform,
-  onNavigateHomeDownload: () => void
-): React.ReactNode[] {
-  const nodes: React.ReactNode[] = [];
-  // Matches **bold**, [label](url), `code`
-  const pattern = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\)|`[^`]+`)/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  let key = 0;
+export default function FeatureGuide({
+  activeTab,
+  onSelectTab,
+  onBackHome,
+  onGoDownload,
+}: {
+  activeTab: GuideTab;
+  onSelectTab: (tab: GuideTab) => void;
+  onBackHome: () => void;
+  onGoDownload: () => void;
+}) {
+  const [platform, setPlatform] = useState<KeyPlatform>(() => detectPlatform());
+  const [query, setQuery] = useState("");
+  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
 
-  while ((m = pattern.exec(text)) !== null) {
-    if (m.index > last) {
-      nodes.push(text.slice(last, m.index));
-    }
-    const token = m[0];
-    if (token.startsWith("**")) {
-      const inner = token.slice(2, -2);
-      nodes.push(
-        <strong key={key++}>
-          {renderInlineMarkdown(inner, platform, onNavigateHomeDownload)}
-        </strong>
-      );
-    } else if (token.startsWith("[")) {
-      const lm = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-      if (lm) {
-        const [, label, href] = lm;
-        if (href === "README.md") {
+  const parsedFeatures = useMemo(() => parseGuideMarkdown(featuresRaw), []);
+  const parsedGithub = useMemo(() => parseGuideMarkdown(githubGuideRaw), []);
+  const current = activeTab === "github" ? parsedGithub : parsedFeatures;
+
+  useEffect(() => {
+    setQuery("");
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!lightbox) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightbox(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightbox]);
+
+  const trimmedQuery = query.trim().toLowerCase();
+
+  const filteredSections = useMemo(() => {
+    if (!trimmedQuery) return current.sections;
+    return current.sections
+      .map((sec) => {
+        if (sec.title.toLowerCase().includes(trimmedQuery)) return sec;
+
+        const matchingBlocks: Block[] = [];
+        for (const b of sec.blocks) {
+          if (b.type === "table") {
+            const rows = b.rows.filter((r) =>
+              r.join(" ").toLowerCase().includes(trimmedQuery)
+            );
+            if (rows.length > 0) matchingBlocks.push({ ...b, rows });
+          } else if (b.type === "ul" || b.type === "ol") {
+            const items = b.items.filter((it) =>
+              `${it.text} ${it.children.map(blockSearchText).join(" ")}`
+                .toLowerCase()
+                .includes(trimmedQuery)
+            );
+            if (items.length > 0) matchingBlocks.push({ type: b.type, items });
+          } else if (blockSearchText(b).includes(trimmedQuery)) {
+            matchingBlocks.push(b);
+          }
+        }
+
+        if (matchingBlocks.length === 0) return null;
+        return { ...sec, blocks: matchingBlocks };
+      })
+      .filter((s): s is GuideSection => s !== null);
+  }, [current.sections, trimmedQuery]);
+
+  const renderInline = (text: string): React.ReactNode[] => {
+    const nodes: React.ReactNode[] = [];
+    // Matches inline images, **bold**, *italic*, [label](url), [label][ref], `code`
+    const pattern =
+      /(!\[[^\]]*\]\([^)]+\)|\*\*[^*]+\*\*|\*[^*\n]+\*|\[[^\]]+\]\([^)]+\)|\[[^\]]+\]\[[^\]]+\]|`[^`]+`)/g;
+    let last = 0;
+    let m: RegExpExecArray | null;
+    let key = 0;
+
+    while ((m = pattern.exec(text)) !== null) {
+      if (m.index > last) {
+        nodes.push(text.slice(last, m.index));
+      }
+      const token = m[0];
+
+      if (token.startsWith("![")) {
+        const im = token.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+        if (im) {
+          const [, alt, rawSrc] = im;
+          const src = resolveAssetUrl(rawSrc);
+          const isPill = /pill-[a-z-]+\.png$/i.test(rawSrc);
+          nodes.push(
+            <img
+              key={key++}
+              src={src}
+              alt={alt}
+              className={isPill ? "guide-inline-pill-img" : "guide-inline-img"}
+              loading="lazy"
+            />
+          );
+        }
+      } else if (token.startsWith("**")) {
+        nodes.push(<strong key={key++}>{renderInline(token.slice(2, -2))}</strong>);
+      } else if (token.startsWith("*")) {
+        nodes.push(<em key={key++}>{renderInline(token.slice(1, -1))}</em>);
+      } else if (token.startsWith("[")) {
+        const direct = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+        const refMatch = token.match(/^\[([^\]]+)\]\[([^\]]+)\]$/);
+        const label = direct ? direct[1] : refMatch ? refMatch[1] : token;
+        const href = direct
+          ? direct[2]
+          : refMatch
+            ? current.refs[refMatch[2].toLowerCase()] || ""
+            : "";
+
+        if (href === "FEATURES.md" || href.startsWith("FEATURES.md#")) {
           nodes.push(
             <button
               key={key++}
               type="button"
               className="guide-inline-link"
-              onClick={onNavigateHomeDownload}
+              onClick={() => onSelectTab("features")}
             >
-              Download &amp; Install
+              {label}
+            </button>
+          );
+        } else if (href === "GITHUB-GUIDE.md" || href.startsWith("GITHUB-GUIDE.md#")) {
+          nodes.push(
+            <button
+              key={key++}
+              type="button"
+              className="guide-inline-link"
+              onClick={() => onSelectTab("github")}
+            >
+              {label}
+            </button>
+          );
+        } else if (href === "README.md" || href.startsWith("README.md#")) {
+          nodes.push(
+            <button
+              key={key++}
+              type="button"
+              className="guide-inline-link"
+              onClick={onGoDownload}
+            >
+              {label === "README" ? "Download & Install" : label}
             </button>
           );
         } else if (href.startsWith("#")) {
+          const targetId = `guide-${href.slice(1)}`;
           nodes.push(
-            <a key={key++} href={`#guide-${href.slice(1)}`} className="guide-inline-link">
+            <a
+              key={key++}
+              href={`#${targetId}`}
+              className="guide-inline-link"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
               {label}
             </a>
           );
-        } else if (!isSafeExternalHref(href)) {
-          nodes.push(label);
-        } else {
+        } else if (href) {
           nodes.push(
             <a
               key={key++}
@@ -241,87 +515,128 @@ function renderInlineMarkdown(
               <ArrowUpRight size={12} />
             </a>
           );
+        } else {
+          nodes.push(label);
+        }
+      } else if (token.startsWith("`")) {
+        const code = token.slice(1, -1);
+        if (isShortcutToken(code)) {
+          nodes.push(
+            <kbd key={key++} className="guide-kbd">
+              {adaptShortcut(code, platform)}
+            </kbd>
+          );
+        } else {
+          nodes.push(
+            <code key={key++} className="guide-code">
+              {code}
+            </code>
+          );
         }
       }
-    } else if (token.startsWith("`")) {
-      const code = token.slice(1, -1);
-      if (isShortcutToken(code)) {
-        nodes.push(
-          <kbd key={key++} className="guide-kbd">
-            {adaptShortcut(code, platform)}
-          </kbd>
-        );
-      } else {
-        nodes.push(
-          <code key={key++} className="guide-code">
-            {code}
-          </code>
-        );
-      }
+
+      last = pattern.lastIndex;
     }
-    last = pattern.lastIndex;
-  }
 
-  if (last < text.length) {
-    nodes.push(text.slice(last));
-  }
-  return nodes;
-}
+    if (last < text.length) {
+      nodes.push(text.slice(last));
+    }
+    return nodes;
+  };
 
-export default function FeatureGuide({
-  onBackHome,
-  onGoDownload,
-}: {
-  onBackHome: () => void;
-  onGoDownload: () => void;
-}) {
-  const [platform, setPlatform] = useState<KeyPlatform>(() => detectPlatform());
-  const [query, setQuery] = useState("");
-
-  const { intro, sections } = useMemo(
-    () => parseFeaturesMarkdown(featuresRaw),
-    []
-  );
-
-  const trimmedQuery = query.trim().toLowerCase();
-
-  const filteredSections = useMemo(() => {
-    if (!trimmedQuery) return sections;
-    return sections
-      .map((sec) => {
-        const titleMatches = sec.title.toLowerCase().includes(trimmedQuery);
-        if (titleMatches) return sec;
-
-        const matchingBlocks: Block[] = [];
-        for (const b of sec.blocks) {
-          if (b.type === "table") {
-            const rows = b.rows.filter((r) =>
-              r.join(" ").toLowerCase().includes(trimmedQuery)
-            );
-            if (rows.length > 0) {
-              matchingBlocks.push({ ...b, rows });
-            }
-          } else if (b.type === "ul") {
-            const items = b.items.filter((it) =>
-              it.toLowerCase().includes(trimmedQuery)
-            );
-            if (items.length > 0) {
-              matchingBlocks.push({ type: "ul", items });
-            }
-          } else if (b.text.toLowerCase().includes(trimmedQuery)) {
-            matchingBlocks.push(b);
-          }
-        }
-
-        if (matchingBlocks.length === 0) return null;
-        return { ...sec, blocks: matchingBlocks };
-      })
-      .filter((s): s is GuideSection => s !== null);
-  }, [sections, trimmedQuery]);
+  const renderBlock = (block: Block, idx: number): React.ReactNode => {
+    switch (block.type) {
+      case "h3":
+        return (
+          <h3 key={idx} id={`guide-${block.id}`}>
+            {block.text}
+          </h3>
+        );
+      case "p":
+        return <p key={idx}>{renderInline(block.text)}</p>;
+      case "quote":
+        return (
+          <blockquote key={idx} className="guide-quote">
+            {block.lines.map((l, qi) => (
+              <p key={qi}>{renderInline(l)}</p>
+            ))}
+          </blockquote>
+        );
+      case "code":
+        return (
+          <pre key={idx} className="guide-code-block">
+            <code>{block.code}</code>
+          </pre>
+        );
+      case "image": {
+        const src = resolveAssetUrl(block.src);
+        return (
+          <figure key={idx} className="guide-figure">
+            <button
+              type="button"
+              className="guide-figure-btn"
+              onClick={() => setLightbox({ src, alt: block.alt })}
+              title="Click to zoom image"
+            >
+              <img src={src} alt={block.alt} loading="lazy" />
+              <span className="guide-figure-zoom">
+                <ZoomIn size={13} /> Zoom
+              </span>
+            </button>
+          </figure>
+        );
+      }
+      case "ul":
+        return (
+          <ul key={idx} className="guide-ul">
+            {block.items.map((item, liIdx) => (
+              <li key={liIdx}>
+                <div>{renderInline(item.text)}</div>
+                {item.children.map((ch, ci) => renderBlock(ch, ci))}
+              </li>
+            ))}
+          </ul>
+        );
+      case "ol":
+        return (
+          <ol key={idx} className="guide-ol">
+            {block.items.map((item, liIdx) => (
+              <li key={liIdx}>
+                <div>{renderInline(item.text)}</div>
+                {item.children.map((ch, ci) => renderBlock(ch, ci))}
+              </li>
+            ))}
+          </ol>
+        );
+      case "table":
+        return (
+          <div key={idx} className="guide-table-wrap">
+            <table className="guide-table">
+              <thead>
+                <tr>
+                  {block.headers.map((h, hi) => (
+                    <th key={hi}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {block.rows.map((row, ri) => (
+                  <tr key={ri}>
+                    {row.map((cell, ci) => (
+                      <td key={ci}>{renderInline(cell)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+    }
+  };
 
   return (
     <div className="guide-page">
-      {/* Top Guide Hero Header */}
+      {/* Top Guide Hero & Crisp Selector */}
       <div className="guide-header-card">
         <div className="guide-top-row">
           <button type="button" className="btn-ghost-sm" onClick={onBackHome}>
@@ -330,10 +645,11 @@ export default function FeatureGuide({
 
           <div className="guide-source-actions">
             <span className="guide-sync-pill">
-              <FileCode2 size={13} /> Synced from canonical FEATURES.md
+              <FileCode2 size={13} /> Synced from{" "}
+              {activeTab === "github" ? "GITHUB-GUIDE.md" : "FEATURES.md"}
             </span>
             <a
-              href={GITHUB_FEATURES_URL}
+              href={GITHUB_URLS[activeTab]}
               target="_blank"
               rel="noopener noreferrer"
               className="btn-ghost-sm"
@@ -343,16 +659,59 @@ export default function FeatureGuide({
           </div>
         </div>
 
+        {/* Crisp Two-Guide Selector */}
+        <div className="guide-selector" role="tablist" aria-label="Choose a guide">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "features"}
+            className={`guide-selector-card ${activeTab === "features" ? "is-active" : ""}`}
+            onClick={() => onSelectTab("features")}
+          >
+            <span className="guide-selector-icon">
+              <BookOpen size={18} />
+            </span>
+            <div className="guide-selector-copy">
+              <div className="guide-selector-head">
+                <strong>Feature Guide</strong>
+                <span className="guide-selector-badge">{APP_VERSION_LABEL}</span>
+              </div>
+              <span>Every view, Mermaid diagram type, shortcut, export &amp; privacy setting</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "github"}
+            className={`guide-selector-card ${activeTab === "github" ? "is-active" : ""}`}
+            onClick={() => onSelectTab("github")}
+          >
+            <span className="guide-selector-icon">
+              <GitBranch size={18} />
+            </span>
+            <div className="guide-selector-copy">
+              <div className="guide-selector-head">
+                <strong>GitHub Team Guide</strong>
+                <span className="guide-selector-badge">Illustrated</span>
+              </div>
+              <span>Step-by-step setup &amp; collaboration workflow—no Git knowledge needed</span>
+            </div>
+          </button>
+        </div>
+
         <div className="guide-title-row">
           <div>
-            <span className="section-kicker">
-              <BookOpen size={12} style={{ verticalAlign: "-1px", marginRight: 6 }} />
-              COMPLETE FEATURE GUIDE · {APP_VERSION_LABEL}
-            </span>
-            <h1>Everything in markdown-flow.</h1>
-            <p className="guide-intro">
-              {renderInlineMarkdown(intro, platform, onGoDownload)}
-            </p>
+            <h1>
+              {activeTab === "github"
+                ? current.title || "Working together on GitHub"
+                : "Everything in markdown-flow."}
+            </h1>
+            {current.intro.map((para, idx) => (
+              <p key={idx} className="guide-intro">
+                {renderInline(para)}
+              </p>
+            ))}
           </div>
         </div>
 
@@ -362,10 +721,14 @@ export default function FeatureGuide({
             <Search size={16} />
             <input
               type="text"
-              placeholder="Filter features, shortcuts, or any of the 26 Mermaid diagram types (e.g. kanban, gantt, pdf)…"
+              placeholder={
+                activeTab === "github"
+                  ? "Filter GitHub guide (e.g. proposal, review, conflict, ruleset, pill)…"
+                  : "Filter features, shortcuts, or any of the 26 Mermaid diagram types (e.g. kanban, gantt, pdf)…"
+              }
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              aria-label="Filter feature guide"
+              aria-label="Filter guide"
             />
             {query && (
               <button
@@ -410,11 +773,21 @@ export default function FeatureGuide({
           <div className="guide-toc-inner">
             <span className="guide-toc-title">On this page</span>
             <ul>
-              {sections.map((sec) => {
+              {current.sections.map((sec) => {
                 const isVisible = filteredSections.some((f) => f.id === sec.id);
                 return (
                   <li key={sec.id} className={!isVisible ? "is-muted" : ""}>
-                    <a href={`#guide-${sec.id}`}>{sec.title}</a>
+                    <a
+                      href={`#guide-${sec.id}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        document
+                          .getElementById(`guide-${sec.id}`)
+                          ?.scrollIntoView({ behavior: "smooth" });
+                      }}
+                    >
+                      {sec.title}
+                    </a>
                   </li>
                 );
               })}
@@ -427,7 +800,7 @@ export default function FeatureGuide({
           {filteredSections.length === 0 ? (
             <div className="guide-empty">
               <p>
-                No sections or diagram entries matched <strong>&ldquo;{query}&rdquo;</strong>.
+                No sections matched <strong>&ldquo;{query}&rdquo;</strong>.
               </p>
               <button type="button" className="btn-ghost-sm" onClick={() => setQuery("")}>
                 Clear filter
@@ -437,65 +810,36 @@ export default function FeatureGuide({
             filteredSections.map((sec) => (
               <article key={sec.id} id={`guide-${sec.id}`} className="guide-section-card">
                 <h2>{sec.title}</h2>
-                {sec.blocks.map((block, bIdx) => {
-                  if (block.type === "h3") {
-                    return (
-                      <h3 key={bIdx} id={`guide-${block.id}`}>
-                        {block.text}
-                      </h3>
-                    );
-                  }
-                  if (block.type === "p") {
-                    return (
-                      <p key={bIdx}>
-                        {renderInlineMarkdown(block.text, platform, onGoDownload)}
-                      </p>
-                    );
-                  }
-                  if (block.type === "ul") {
-                    return (
-                      <ul key={bIdx} className="guide-ul">
-                        {block.items.map((item, liIdx) => (
-                          <li key={liIdx}>
-                            {renderInlineMarkdown(item, platform, onGoDownload)}
-                          </li>
-                        ))}
-                      </ul>
-                    );
-                  }
-                  if (block.type === "table") {
-                    return (
-                      <div key={bIdx} className="guide-table-wrap">
-                        <table className="guide-table">
-                          <thead>
-                            <tr>
-                              {block.headers.map((h, hi) => (
-                                <th key={hi}>{h}</th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {block.rows.map((row, ri) => (
-                              <tr key={ri}>
-                                {row.map((cell, ci) => (
-                                  <td key={ci}>
-                                    {renderInlineMarkdown(cell, platform, onGoDownload)}
-                                  </td>
-                                ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    );
-                  }
-                  return null;
-                })}
+                {sec.blocks.map((block, bIdx) => renderBlock(block, bIdx))}
               </article>
             ))
           )}
         </div>
       </div>
+
+      {/* Click-to-Zoom Lightbox for Guide Screenshots */}
+      {lightbox && (
+        <div
+          className="guide-lightbox-scrim"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Zoomed guide screenshot"
+          onClick={() => setLightbox(null)}
+        >
+          <div className="guide-lightbox-card" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="guide-lightbox-close"
+              onClick={() => setLightbox(null)}
+              aria-label="Close zoomed image"
+            >
+              <X size={18} />
+            </button>
+            <img src={lightbox.src} alt={lightbox.alt} />
+            {lightbox.alt && <p className="guide-lightbox-caption">{lightbox.alt}</p>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

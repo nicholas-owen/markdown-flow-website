@@ -12,6 +12,7 @@ import {
   Feather,
 } from "lucide-react";
 import type { BgFxMode } from "./BackgroundCanvas";
+import type { GuideTab } from "./FeatureGuide";
 
 interface PaletteItem {
   id: string;
@@ -37,7 +38,7 @@ export default function CommandPalette({
   onToggleTheme: () => void;
   fxMode: BgFxMode;
   onChangeFx: (mode: BgFxMode) => void;
-  onOpenGuide: () => void;
+  onOpenGuide: (tab?: GuideTab) => void;
   onNavigateSection: (sectionId?: string) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -89,11 +90,21 @@ export default function CommandPalette({
       {
         id: "nav-guide",
         group: "Documentation",
-        label: "Open Complete Feature Guide (FEATURES.md)",
+        label: "Open Feature Guide (FEATURES.md)",
         icon: <BookOpen size={15} />,
         run: () => {
           onClose();
-          onOpenGuide();
+          onOpenGuide("features");
+        },
+      },
+      {
+        id: "nav-github-guide",
+        group: "Documentation",
+        label: "Open GitHub Team Guide (GITHUB-GUIDE.md)",
+        icon: <GitBranch size={15} />,
+        run: () => {
+          onClose();
+          onOpenGuide("github");
         },
       },
       {

@@ -30,7 +30,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Sync latest FEATURES.md from markdown-flow
+      - name: Sync latest guides, images & release assets from markdown-flow
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run sync-docs:remote
         continue-on-error: true
 

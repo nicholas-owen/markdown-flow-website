@@ -18,7 +18,7 @@ import FocusPreview from "./components/FocusPreview";
 import PrivacyShowcase from "./components/PrivacyShowcase";
 import DownloadHub from "./components/DownloadHub";
 import CommandPalette from "./components/CommandPalette";
-import FeatureGuide from "./components/FeatureGuide";
+import FeatureGuide, { type GuideTab } from "./components/FeatureGuide";
 import ScrollDescent from "./components/ScrollDescent";
 import { APP_VERSION_LABEL } from "./version";
 import { shortcut } from "./platform";
@@ -45,6 +45,11 @@ function getInitialPage(): PageView {
   return window.location.hash.startsWith("#guide") ? "guide" : "home";
 }
 
+function getInitialGuideTab(): GuideTab {
+  if (typeof window === "undefined") return "features";
+  return window.location.hash.startsWith("#guide/github") ? "github" : "features";
+}
+
 const STACK_CREDITS = [
   { name: "Tauri 2 (Rust)", role: "Native desktop shell" },
   { name: "Milkdown", role: "Visual ProseMirror editor" },
@@ -59,6 +64,7 @@ export default function App() {
   const [fxMode, setFxMode] = useState<BgFxMode>("dots");
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [page, setPage] = useState<PageView>(() => getInitialPage());
+  const [guideTab, setGuideTab] = useState<GuideTab>(() => getInitialGuideTab());
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -84,8 +90,12 @@ export default function App() {
 
   useEffect(() => {
     const onHash = () => {
-      if (window.location.hash.startsWith("#guide")) {
+      if (window.location.hash.startsWith("#guide/github")) {
         setPage("guide");
+        setGuideTab("github");
+      } else if (window.location.hash.startsWith("#guide")) {
+        setPage("guide");
+        setGuideTab("features");
       } else {
         setPage("home");
       }
@@ -94,10 +104,12 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  const openGuide = () => {
+  const openGuide = (tab: GuideTab = "features") => {
     setPage("guide");
-    if (!window.location.hash.startsWith("#guide")) {
-      window.history.pushState(null, "", "#guide");
+    setGuideTab(tab);
+    const targetHash = tab === "github" ? "#guide/github" : "#guide";
+    if (window.location.hash !== targetHash) {
+      window.history.pushState(null, "", targetHash);
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -188,10 +200,10 @@ export default function App() {
               className={page === "guide" ? "is-active" : ""}
               onClick={(e) => {
                 e.preventDefault();
-                openGuide();
+                openGuide(page === "guide" ? guideTab : "features");
               }}
             >
-              Guide
+              Guides
             </a>
           </div>
 
@@ -238,6 +250,8 @@ export default function App() {
       <main id="top" className="site-main">
         {page === "guide" ? (
           <FeatureGuide
+            activeTab={guideTab}
+            onSelectTab={(tab) => openGuide(tab)}
             onBackHome={() => navigateHomeSection()}
             onGoDownload={() => navigateHomeSection("download")}
           />
@@ -393,7 +407,7 @@ export default function App() {
             </p>
           </div>
 
-          <PrivacyShowcase />
+          <PrivacyShowcase onOpenGithubGuide={() => openGuide("github")} />
         </section>
 
         {/* Section 6: Cross-Platform Download Hub */}
@@ -443,10 +457,19 @@ export default function App() {
                 href="#guide"
                 onClick={(e) => {
                   e.preventDefault();
-                  openGuide();
+                  openGuide("features");
                 }}
               >
-                Full Feature Guide
+                Feature Guide
+              </a>
+              <a
+                href="#guide/github"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openGuide("github");
+                }}
+              >
+                GitHub Team Guide
               </a>
               <a
                 href={`${REPO_URL}/security/advisories/new`}

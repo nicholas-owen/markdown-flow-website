@@ -7,9 +7,14 @@ import {
   Github,
   FileOutput,
   CheckCircle2,
+  ArrowRight,
 } from "lucide-react";
 
-export default function PrivacyShowcase() {
+export default function PrivacyShowcase({
+  onOpenGithubGuide,
+}: {
+  onOpenGithubGuide: () => void;
+}) {
   const [imageAllowed, setImageAllowed] = useState(false);
   const [linkPrompt, setLinkPrompt] = useState(false);
 
@@ -133,18 +138,26 @@ export default function PrivacyShowcase() {
         </div>
       </div>
 
-      {/* Read-Only GitHub Repos */}
+      {/* GitHub repos and proposals */}
       <div className="privacy-card">
         <div className="privacy-card-head">
           <span className="privacy-icon">
             <Github size={18} />
           </span>
           <div>
-            <h3>Browse GitHub repos without cloning</h3>
+            <h3>Work on GitHub repos without cloning</h3>
             <p>
-              Sign in via GitHub Device Login (token stored in your OS keychain). Browse, search,
-              and read repositories directly—saving edits offers a local copy on disk.
+              Sign in via GitHub Device Login (token stored in your OS keychain). Saving never
+              changes the main version: your edits go to a proposal on a branch of your own, with
+              a draft pull request, until you send it for review.
             </p>
+            <button
+              type="button"
+              className="privacy-card-link"
+              onClick={onOpenGithubGuide}
+            >
+              Read the illustrated GitHub Team Guide <ArrowRight size={14} />
+            </button>
           </div>
         </div>
       </div>
