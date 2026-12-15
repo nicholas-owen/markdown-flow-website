@@ -2711,7 +2711,9 @@ kbd {
 .privacy-card,
 .download-panel,
 .palette-card,
-.guide-header-card {
+.guide-header-card,
+.guide-section-card,
+.guide-toc-inner {
   position: relative;
   overflow: hidden;
 }
@@ -2724,7 +2726,9 @@ kbd {
 :root[data-theme="dark"] .privacy-card::before,
 :root[data-theme="dark"] .download-panel::before,
 :root[data-theme="dark"] .palette-card::before,
-:root[data-theme="dark"] .guide-header-card::before {
+:root[data-theme="dark"] .guide-header-card::before,
+:root[data-theme="dark"] .guide-section-card::before,
+:root[data-theme="dark"] .guide-toc-inner::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -2751,7 +2755,9 @@ kbd {
 :root[data-theme="dark"] .privacy-card::after,
 :root[data-theme="dark"] .download-panel::after,
 :root[data-theme="dark"] .palette-card::after,
-:root[data-theme="dark"] .guide-header-card::after {
+:root[data-theme="dark"] .guide-header-card::after,
+:root[data-theme="dark"] .guide-section-card::after,
+:root[data-theme="dark"] .guide-toc-inner::after {
   content: "";
   position: absolute;
   inset: 0;
