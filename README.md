@@ -2,27 +2,32 @@
 
 Marketing and interactive showcase website for [markdown-flow](https://github.com/nicholas-owen/markdown-flow) — a fast, local-first visual Markdown editor for Windows, macOS, and Linux.
 
+## Refreshing the live site after a new app release
+
+Every deploy automatically pulls the latest `FEATURES.md`, `GITHUB-GUIDE.md`, light + `_dark` guide images, version number, and direct installer download links from `nicholas-owen/markdown-flow`:
+
+1. **Publish the release on `markdown-flow`:** On [markdown-flow/releases](https://github.com/nicholas-owen/markdown-flow/releases), make sure the new release is **published** (not still a *Draft*) with all installers attached, and that `main` has the latest `FEATURES.md`, `GITHUB-GUIDE.md`, `package.json`, and `assets/guides/github/`.
+2. **Trigger the website workflow:** Go to [markdown-flow-website/actions](https://github.com/nicholas-owen/markdown-flow-website/actions) → **Deploy to `/markdown-flow/`** → **Run workflow** (branch `main`) → **Run workflow**.
+
+In ~45 seconds, the workflow syncs everything from GitHub, rebuilds for `/markdown-flow/`, and pushes `dist/` to the `gh-pages` branch of `nicholas-owen/markdown-flow`.
+
 ## Deploying to GitHub Pages (`/markdown-flow/`)
 
-The build is configured for the **`/markdown-flow/`** subpath (`VITE_BASE_PATH=/markdown-flow/`). Because you already have a repository named `markdown-flow` for the desktop app, you have two clean ways to serve this site at `https://<your-site>/markdown-flow/` without mixing website code into your app's `main` branch:
+The website deploys automatically from this repository (`markdown-flow-website`) to an orphan **`gh-pages`** branch on `nicholas-owen/markdown-flow` via `.github/workflows/deploy.yml` (using the `PAGES_DEPLOY_TOKEN` repository secret), serving the site at `https://nicholas-owen.github.io/markdown-flow/` without touching the app's `main` branch.
 
-### Option A: Publish to your main user-site repo (`nicholas-owen.github.io`)
-Keep GitHub Pages **off** on the `markdown-flow` app repo, build this site with `VITE_BASE_PATH=/markdown-flow/`, and place the contents of `dist/` into the `markdown-flow/` folder of your main site repository.
+## Syncing guides, images, version & release links locally
 
-### Option B: Publish to an orphan `gh-pages` branch on `nicholas-owen/markdown-flow`
-Keep the website source in its own separate repo (`markdown-flow-website`), and have GitHub Actions deploy the built `dist/` files to a dedicated `gh-pages` branch on `nicholas-owen/markdown-flow` (then set **Settings → Pages → Branch: `gh-pages`** on `markdown-flow`). Your app's `main` branch stays completely untouched.
-
-## Syncing the Feature Guide and version locally
-
-`sync-docs` copies `FEATURES.md` into `src/content/features.md` and the app's version from its
-`package.json` into `src/content/app-version.json`. Every version label on the site reads from
-that file, so a new release needs no manual edits here.
+`sync-docs` copies:
+- `FEATURES.md` → `src/content/features.md`
+- `GITHUB-GUIDE.md` → `src/content/github-guide.md` (plus all referenced light and `*_dark` images → `public/assets/guides/github/`)
+- App version from `package.json` → `src/content/app-version.json`
+- Latest published GitHub Release installer URLs & sizes → `src/content/release-assets.json`
 
 ```bash
-# Sync from local sibling repo ../markdown-flow (read-only)
+# Sync from local sibling repo ../markdown-flow (read-only) + GitHub Releases API
 npm run sync-docs
 
-# Or fetch directly from GitHub
+# Or fetch everything directly from GitHub
 npm run sync-docs:remote
 ```
 
