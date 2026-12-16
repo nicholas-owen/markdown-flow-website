@@ -53,6 +53,18 @@ function getInitialGuideTab(): GuideTab {
   return "features";
 }
 
+const PRIVACY_HEADLINES = [
+  <>
+    Local by default. <em>GitHub when you choose.</em>
+  </>,
+  <>
+    Your files stay yours—<em>on disk or on GitHub.</em>
+  </>,
+  <>
+    Your files, <em>wherever</em> you keep them.
+  </>,
+];
+
 const STACK_CREDITS = [
   { name: "Tauri 2 (Rust)", role: "Native desktop shell" },
   { name: "Milkdown", role: "Visual ProseMirror editor" },
@@ -69,6 +81,17 @@ export default function App() {
   const [page, setPage] = useState<PageView>(() => getInitialPage());
   const [guideTab, setGuideTab] = useState<GuideTab>(() => getInitialGuideTab());
   const [pendingGuideAnchor, setPendingGuideAnchor] = useState<string | null>(null);
+  const [privacyHeadlineIdx, setPrivacyHeadlineIdx] = useState(0);
+  const [privacyPaused, setPrivacyPaused] = useState(false);
+
+  useEffect(() => {
+    if (privacyPaused) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => {
+      setPrivacyHeadlineIdx((i) => (i + 1) % PRIVACY_HEADLINES.length);
+    }, 4500);
+    return () => window.clearInterval(id);
+  }, [privacyPaused]);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -424,11 +447,27 @@ export default function App() {
           <div className="section-header-split">
             <div>
               <span className="section-kicker">05 · PRIVACY &amp; CRAFT</span>
-              <h2>Your disk is the source of truth.</h2>
+              <h2
+                className="cycling-headline"
+                onMouseEnter={() => setPrivacyPaused(true)}
+                onMouseLeave={() => setPrivacyPaused(false)}
+              >
+                {PRIVACY_HEADLINES.map((headline, idx) => (
+                  <span
+                    key={idx}
+                    className={`cycling-headline-item ${idx === privacyHeadlineIdx ? "is-active" : ""}`}
+                    aria-hidden={idx !== privacyHeadlineIdx}
+                  >
+                    {headline}
+                  </span>
+                ))}
+              </h2>
             </div>
             <p>
-              No account required, no telemetry, no hidden proprietary database. Your notes remain
-              portable plain-text Markdown with thoughtful guardrails built in.
+              No account required, no telemetry, and no proprietary database. Keep notes as
+              ordinary <code>.md</code> files on your own disk—or sign in to GitHub when you
+              choose, reaching only the repositories you select and saving safely through
+              reviewable proposals.
             </p>
           </div>
 

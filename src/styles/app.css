@@ -2451,7 +2451,7 @@ kbd {
   box-shadow: var(--shadow-float);
   color: var(--text);
   padding: 20px 26px 18px;
-  min-height: 455px;
+  min-height: 490px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -2558,6 +2558,10 @@ kbd {
   z-index: 3;
   width: 100%;
   max-width: 640px;
+  min-height: 295px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   padding: 28px 30px;
   border-radius: 20px;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
@@ -3399,5 +3403,34 @@ kbd {
 @media (max-width: 900px) {
   .guide-selector {
     grid-template-columns: 1fr;
+  }
+}
+
+
+/* =========================================================
+   CYCLING EDITORIAL HEADLINE (SECTION 05)
+   ========================================================= */
+.cycling-headline {
+  display: grid;
+}
+
+.cycling-headline-item {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.55s var(--ease-out), transform 0.55s var(--ease-out);
+  pointer-events: none;
+}
+
+.cycling-headline-item.is-active {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cycling-headline-item {
+    transition: none;
+    transform: none;
   }
 }

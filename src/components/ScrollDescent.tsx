@@ -5,6 +5,7 @@ interface DescentLayer {
   depth: string;
   meters: number;
   tag: string;
+  shortLabel: string;
   colorLight: string;
   colorDark: string;
   title: string;
@@ -18,6 +19,7 @@ const LAYERS: DescentLayer[] = [
     depth: "0m",
     meters: 0,
     tag: "SURFACE · CALM PROSE",
+    shortLabel: "Prose",
     colorLight: "#0284c7",
     colorDark: "#38bdf8",
     title: "What you see when you write",
@@ -26,9 +28,10 @@ const LAYERS: DescentLayer[] = [
     meta: "Focus Mode · Typewriter Scroll · Paragraph Dimming",
   },
   {
-    depth: "120m",
-    meters: 120,
+    depth: "100m",
+    meters: 100,
     tag: "LAYER 2 · SYNCED SPLIT ENGINE",
+    shortLabel: "Split",
     colorLight: "#4f46e5",
     colorDark: "#818cf8",
     title: "Milkdown ↔ CodeMirror 6 in lockstep",
@@ -37,9 +40,10 @@ const LAYERS: DescentLayer[] = [
     meta: "ProseMirror + CodeMirror 6 · Live Selection Mirror",
   },
   {
-    depth: "260m",
-    meters: 260,
+    depth: "200m",
+    meters: 200,
     tag: "LAYER 3 · VISUAL MERMAID AST",
+    shortLabel: "Mermaid",
     colorLight: "#059669",
     colorDark: "#34d399",
     title: "Click any shape. Mutate clean syntax.",
@@ -48,9 +52,22 @@ const LAYERS: DescentLayer[] = [
     meta: "Mermaid 12 + ELK / Dagre · Offline Font Awesome Icons",
   },
   {
-    depth: "390m",
-    meters: 390,
-    tag: "LAYER 4 · LOCAL PRIVACY SHIELD",
+    depth: "300m",
+    meters: 300,
+    tag: "LAYER 4 · GITHUB PROPOSALS",
+    shortLabel: "GitHub",
+    colorLight: "#7c3aed",
+    colorDark: "#c084fc",
+    title: "Safe team collaboration, without Git",
+    body: "Sign in via GitHub Device Login when you choose. Edits save to a proposal on your own branch with a draft pull request—never touching main.",
+    code: `Viewing (main)  →  Save  →  Draft (mf/you/update-notes)\n// Send for review when ready · OS keychain token`,
+    meta: "Optional · Scoped to Selected Repos · Never Overwrites main",
+  },
+  {
+    depth: "400m",
+    meters: 400,
+    tag: "LAYER 5 · LOCAL PRIVACY SHIELD",
+    shortLabel: "Privacy",
     colorLight: "#d97706",
     colorDark: "#fbbf24",
     title: "Blocked web images & guarded links",
@@ -62,6 +79,7 @@ const LAYERS: DescentLayer[] = [
     depth: "500m",
     meters: 500,
     tag: "CORE · RUST + TAURI 2 METAL",
+    shortLabel: "Rust Core",
     colorLight: "#db2777",
     colorDark: "#f472b6",
     title: "Atomic writes & native desktop speed",
@@ -204,7 +222,7 @@ export default function ScrollDescent() {
                   onClick={() => jumpToLayer(i)}
                 >
                   <span>{l.depth}</span>
-                  <span className="descent-pill-name">{l.tag.split("·")[1]?.trim()}</span>
+                  <span className="descent-pill-name">{l.shortLabel}</span>
                 </button>
               ))}
             </div>

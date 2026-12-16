@@ -145,11 +145,12 @@ export default function PrivacyShowcase({
             <Github size={18} />
           </span>
           <div>
-            <h3>Work on GitHub repos without cloning</h3>
+            <h3>Work on GitHub repos—only when you choose</h3>
             <p>
+              Completely optional and strictly scoped to the repositories you install the app on.
               Sign in via GitHub Device Login (token stored in your OS keychain). Saving never
-              changes the main version: your edits go to a proposal on a branch of your own, with
-              a draft pull request, until you send it for review.
+              changes the main version: your edits go to a proposal on your own branch until you
+              send it for review, and you can save a local copy to disk anytime.
             </p>
             <button
               type="button"
