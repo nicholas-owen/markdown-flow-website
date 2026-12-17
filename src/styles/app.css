@@ -1246,60 +1246,6 @@ kbd {
   color: #c7d2fe;
 }
 
-.dg-directory {
-  padding: 20px 22px;
-  border-radius: var(--radius-card);
-  background: var(--surface-elevated);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(12px);
-}
-
-.dg-dir-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.dg-dir-tabs button {
-  padding: 7px 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-secondary);
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.dg-dir-tabs button.is-active {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
-}
-
-.dg-dir-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.dg-dir-pill {
-  padding: 5px 12px;
-  border-radius: 9px;
-  background: var(--surface-sunken);
-  border: 1px solid var(--border);
-  font-size: 0.82rem;
-  font-weight: 500;
-}
-
-.dg-dir-footnote {
-  margin: 0;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-}
-
 /* =========================================================
    3. FOCUS PREVIEW
    ========================================================= */

@@ -80,37 +80,6 @@ const INITIAL_EDGES: DiagramEdge[] = [
   { id: "e2", from: "C", to: "D", label: "Keep", style: "thick" },
 ];
 
-const DIAGRAM_GROUPS = [
-  {
-    name: "Processes & Structure (11)",
-    items: [
-      "Flowchart",
-      "Sequence",
-      "State",
-      "Class",
-      "Entity Relationship",
-      "Use Case",
-      "Requirement",
-      "Architecture",
-      "C4",
-      "Block",
-      "Swimlane",
-    ],
-  },
-  {
-    name: "Planning (5)",
-    items: ["Gantt", "Timeline", "Kanban", "User Journey", "Git Branches"],
-  },
-  {
-    name: "Ideas & Trees (3)",
-    items: ["Mind Map", "Tree View", "Fishbone"],
-  },
-  {
-    name: "Charts (7)",
-    items: ["Pie", "XY (Bar & Line)", "Quadrant", "Radar", "Sankey", "Treemap", "Venn"],
-  },
-];
-
 function formatNodeSyntax(n: DiagramNode): string {
   const safe = n.label.replace(/"/g, "'");
   if (n.shape === "stadium") return `${n.id}(["${safe}"])`;
@@ -131,7 +100,6 @@ export default function DiagramStudio() {
   const [edges, setEdges] = useState<DiagramEdge[]>(INITIAL_EDGES);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>("B");
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
-  const [activeGroup, setActiveGroup] = useState(0);
   const [copied, setCopied] = useState(false);
 
   const selectedNode = nodes.find((n) => n.id === selectedNodeId) ?? null;
@@ -465,35 +433,6 @@ export default function DiagramStudio() {
             <code>{`\`\`\`mermaid\n${mermaidCode}\n\`\`\``}</code>
           </pre>
         </div>
-      </div>
-
-      {/* All 26 Mermaid Types Directory */}
-      <div className="dg-directory">
-        <div className="dg-dir-tabs" role="tablist">
-          {DIAGRAM_GROUPS.map((g, idx) => (
-            <button
-              key={g.name}
-              type="button"
-              role="tab"
-              aria-selected={activeGroup === idx}
-              className={activeGroup === idx ? "is-active" : ""}
-              onClick={() => setActiveGroup(idx)}
-            >
-              {g.name}
-            </button>
-          ))}
-        </div>
-        <div className="dg-dir-pills">
-          {DIAGRAM_GROUPS[activeGroup].items.map((item) => (
-            <span key={item} className="dg-dir-pill">
-              {item}
-            </span>
-          ))}
-        </div>
-        <p className="dg-dir-footnote">
-          Supports Dagre (curved) and ELK (orthogonal) layouts, offline Font Awesome icons (
-          <code>fa:fa-car</code>), custom front-matter themes, and 1-click SVG export.
-        </p>
       </div>
     </div>
   );
